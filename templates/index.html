@@ -1,0 +1,2461 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TENNIX App 自动化测试平台</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --border: #e5e8ed;
+    --text: #1f2329;
+    --muted: #6b7280;
+    --accent: #7ac400;
+    --accent-dark: #5e9c00;
+    --accent-soft: #f0f9e2;
+    --red: #d93026;
+    --green: #1a9c5b;
+    --blue: #2563eb;
+    --sidebar: #1d2430;
+    --sidebar-sub: #9aa5b4;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* ===== 布局：侧边栏 + 主区 ===== */
+  .app { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 218px; flex: none; background: var(--sidebar); color: #fff;
+    position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+  }
+  .brand { padding: 22px 20px 18px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .brand .logo {
+    width: 34px; height: 34px; border-radius: 9px; background: var(--accent);
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 17px; color: #fff;
+    margin-bottom: 10px;
+  }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: .3px; }
+  .brand .sub { color: var(--sidebar-sub); font-size: 11px; margin-top: 4px; }
+  .nav { padding: 14px 10px; flex: 1; }
+  .nav-item {
+    display: flex; align-items: center; gap: 11px; padding: 11px 12px; margin-bottom: 4px;
+    border-radius: 8px; color: var(--sidebar-sub); cursor: pointer; font-size: 13.5px; font-weight: 600;
+    transition: background .15s, color .15s; user-select: none;
+  }
+  .nav-item:hover { background: rgba(255,255,255,.06); color: #fff; }
+  .nav-item.active { background: var(--accent); color: #fff; }
+  .nav-item svg { width: 18px; height: 18px; flex: none; }
+  .side-foot {
+    padding: 14px 18px; border-top: 1px solid rgba(255,255,255,.08);
+    color: var(--sidebar-sub); font-size: 11px; line-height: 1.7;
+  }
+  .side-foot .dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#9aa5b4; margin-right:6px; }
+  .side-foot .dot.on { background: var(--accent); }
+
+  .main { flex: 1; min-width: 0; }
+  header {
+    background: var(--card); border-bottom: 1px solid var(--border);
+    padding: 16px 30px; display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .crumb { color: var(--muted); font-size: 12px; }
+  .crumb b { color: var(--text); font-size: 16px; font-weight: 700; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 999px;
+    background: #f0fdf4; color: var(--green); font-size: 12px; font-weight: 600;
+    border: 1px solid #bbf7d0;
+  }
+  .badge.off { background: #fef2f2; color: var(--red); border-color: #fecaca; }
+  .badge .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+  .badge.off .pulse { background: var(--red); }
+
+  .content { padding: 24px 30px 60px; max-width: 1400px; margin: 0 auto; }
+  .page { display: none; }
+  .page.active { display: block; animation: fade .25s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px; margin-bottom: 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  }
+  .card h2 { margin: 0 0 16px; font-size: 15px; font-weight: 700; display:flex; align-items:center; gap:8px; }
+  .card h2 .bar { width: 3px; height: 15px; border-radius: 2px; background: var(--accent); display:inline-block; }
+  .grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 18px; }
+
+  .kv { display: grid; grid-template-columns: 92px 1fr; gap: 9px 12px; font-size: 13px; }
+  .kv .k { color: var(--muted); }
+  .mono { font-family: Consolas, Monaco, monospace; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); font-size: 13px; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  tr:last-child td { border-bottom: none; }
+  .pri { font-size: 11px; padding: 2px 8px; border-radius: 4px; background: #eef2ff; color: var(--blue); }
+  .pri.P1 { background: #fff7ed; color: #c26000; }
+  .pri.P0 { background: #fdecea; color: var(--red); }
+  .tag-custom { font-size: 10px; padding: 2px 6px; border-radius: 4px; background: var(--accent-soft); color: var(--accent-dark); margin-left:6px; }
+
+  button {
+    border: 0; border-radius: 7px; padding: 9px 16px; cursor: pointer;
+    font-size: 13px; font-weight: 600; font-family: inherit; transition: filter .15s, background .15s;
+  }
+  button:hover { filter: brightness(.96); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:disabled { background: #c9d3c0; cursor: not-allowed; }
+  .btn-ghost { background: #eef1f4; color: var(--text); }
+  .btn-danger { background: #d93026; color: #fff; }
+  .btn-sm { padding: 6px 11px; font-size: 12px; }
+  .btn-icon { background: transparent; color: var(--muted); padding: 5px 9px; }
+  .btn-icon:hover { background: #eef1f4; color: var(--text); }
+  .toolbar { display: flex; gap: 9px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+  .repeat-label { display:flex; align-items:center; gap:5px; font-size:12px; color:var(--muted); }
+  .repeat-input {
+    width: 52px; padding: 5px 6px; font-size: 12px; font-family: inherit;
+    border: 1px solid var(--border); border-radius: 7px; background: #fbfcfd; color: var(--text);
+  }
+
+  .progress-wrap { height: 8px; background: #edf0f2; border-radius: 999px; overflow: hidden; margin: 10px 0; }
+  .progress-bar { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+  pre.log {
+    background: #f8f9fa; border: 1px solid var(--border); border-radius: 7px;
+    padding: 12px; min-height: 120px; max-height: 240px; overflow: auto;
+    font-family: Consolas, Monaco, monospace; font-size: 12px; color: #374151;
+    white-space: pre-wrap; margin: 0;
+  }
+  .status-line { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
+  .control-bar { display: flex; gap: 8px; margin: 10px 0; }
+
+  /* ===== 总览快捷入口 ===== */
+  .quick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .quick-card {
+    background: #fff; border: 1px solid var(--border); border-radius: 11px; padding: 16px;
+    cursor: pointer; transition: box-shadow .15s, border-color .15s, transform .15s;
+  }
+  .quick-card:hover { border-color: var(--accent); box-shadow: 0 6px 18px rgba(122,196,0,.12); transform: translateY(-2px); }
+  .quick-card .qi { width: 38px; height: 38px; border-radius: 9px; background: var(--accent-soft); color: var(--accent-dark); display:flex; align-items:center; justify-content:center; margin-bottom:10px; }
+  .quick-card .qi svg { width: 20px; height: 20px; }
+  .quick-card h3 { margin: 0 0 4px; font-size: 14px; }
+  .quick-card p { margin: 0; color: var(--muted); font-size: 12px; }
+
+  /* ===== 真机录制 ===== */
+  .live-grid { display: grid; grid-template-columns: 340px 1fr; gap: 18px; }
+  .phone-frame {
+    background: #222; border-radius: 18px; padding: 12px; box-shadow: inset 0 0 0 2px #3a3a3a;
+  }
+  .phone-frame img { width: 100%; display: block; border-radius: 10px; cursor: crosshair; background:#000; }
+  .live-tip { color: var(--muted); font-size: 11.5px; margin-top: 8px; line-height:1.6; }
+  .node-tools { display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap; }
+  .node-list { max-height: 460px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+  .node-row {
+    display: flex; flex-direction: column; gap: 7px; padding: 9px 11px;
+    border-bottom: 1px solid var(--border); font-size: 12px; cursor: default;
+  }
+  .node-row:last-child { border-bottom: none; }
+  .node-row:hover { background: #f7f9fb; }
+  .node-row .nl { min-width: 0; display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  .node-row .nl b { font-weight: 600; }
+  .node-row .nl .np { color: var(--muted); font-size: 11px; font-family: Consolas, monospace; }
+  .node-row .na { display:flex; gap:5px; flex-wrap:wrap; }
+  .node-btn {
+    padding: 4px 9px; font-size: 11.5px; border-radius: 6px; border: 1px solid var(--border);
+    background: #eef1f4; color: var(--text); cursor: pointer; white-space: nowrap; line-height:1.5;
+  }
+  .node-btn:hover { background: #dde4ea; }
+  .node-btn.try { background: #e8f0fe; border-color: #c7d9f5; color: #1a56b8; }
+  .node-btn.try:hover { background: #d6e4fb; }
+  .node-btn.ctrl { background: #eaf7ee; border-color: #bfe3cb; color: #1b7a3d; }
+  .node-btn.ctrl:hover { background: #d6efdd; }
+  .node-rid { color: #7a5cc4; font-family: Consolas, monospace; }
+  /* 图像特征：框选遮罩 + 模板库 */
+  .shot-wrap { position: relative; user-select: none; }
+  .shot-wrap img { cursor: crosshair; }
+  .shot-wrap.selecting img { cursor: crosshair; }
+  .sel-box {
+    position: absolute; border: 2px dashed #ff5a5f; background: rgba(255,90,95,.12);
+    pointer-events: none; display: none; z-index: 3;
+  }
+  .tpl-list { display:flex; gap:10px; flex-wrap:wrap; margin-top:8px; }
+  .tpl-card {
+    width: 96px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+    background:#fff; font-size: 11px; text-align:center;
+  }
+  .tpl-card img { width: 100%; height: 62px; object-fit: contain; display:block; background:#222; }
+  .tpl-card .tpl-name { padding: 4px 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tpl-card .tpl-acts { display:flex; gap:2px; justify-content:center; padding-bottom:5px; }
+  .tpl-card .tpl-acts button { padding: 2px 6px; font-size: 10.5px; }
+  .empty { color: var(--muted); font-size: 13px; padding: 14px 0; }
+  .filter-input {
+    border: 1px solid var(--border); border-radius: 7px; padding: 7px 10px; font-size: 12px;
+    font-family: inherit; color: var(--text); background: #fbfcfd; flex: 1; min-width: 140px;
+  }
+  .steps-box { border: 1px solid var(--border); border-radius: 9px; min-height: 80px; padding: 8px; background:#fbfcfd; }
+  .step-row {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #fff;
+    border: 1px solid var(--border); border-radius: 7px; margin-bottom: 6px; font-size: 12.5px;
+  }
+  .step-row .idx { color: var(--muted); width: 20px; flex:none; font-family: Consolas, monospace; }
+  .step-row .desc { flex: 1; }
+  .step-row .desc .meta { color: var(--muted); font-size: 11px; }
+  .step-row .acts { display:flex; gap:3px; flex:none; }
+  .form-grid { display: grid; grid-template-columns: 1fr 120px; gap: 12px; }
+  .field label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 5px; }
+  .field input, .field select, .field textarea {
+    width: 100%; border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px;
+    font-size: 13px; font-family: inherit; color: var(--text); background: #fbfcfd;
+  }
+  .field textarea { height: 60px; resize: vertical; }
+  .full { grid-column: 1 / -1; }
+
+  /* ===== 批量自动化 ===== */
+  .import-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .import-bar input[type=file], .import-bar select {
+    border: 1px solid var(--border); border-radius: 7px; padding: 7px 9px;
+    background: #fff; color: var(--text); font-size: 12px; font-family: inherit;
+  }
+  .import-bar label { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
+  .import-bar a { font-size: 12px; color: var(--blue); text-decoration: none; margin-left: auto; }
+  .import-preview {
+    display: none; background: #f8f9fa; border: 1px solid var(--border); border-radius: 7px;
+    padding: 8px 10px; font-size: 12px; color: var(--muted); margin-bottom: 12px;
+  }
+  .batch-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .batch-box { border: 1px solid var(--border); border-radius: 9px; padding: 14px; }
+  .batch-box h3 { margin: 0 0 10px; font-size: 13px; }
+  textarea {
+    width: 100%; height: 110px; resize: vertical;
+    border: 1px solid var(--border); border-radius: 7px; padding: 8px;
+    font-family: Consolas, Monaco, monospace; font-size: 12px; color: var(--text); background: #fbfcfd;
+  }
+  .avatar-list { max-height: 150px; overflow: auto; font-size: 12px; margin-bottom: 8px; }
+  .avatar-list label { display: block; padding: 3px 0; cursor: pointer; }
+  /* 导入拖拽区 */
+  .drop-zone {
+    position: relative; border: 1.5px dashed #cfd6de; border-radius: 10px;
+    padding: 16px 12px; text-align: center; cursor: pointer; transition: .18s;
+    background: #fafbfc; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  }
+  .drop-zone:hover, .drop-zone.dragover {
+    border-color: var(--accent); background: var(--accent-soft);
+    transform: translateY(-1px); box-shadow: 0 4px 14px rgba(122,196,0,.12);
+  }
+  .drop-zone input[type=file] { display: none; }
+  .drop-zone .dz-icon {
+    width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft);
+    color: var(--accent-dark); display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 700; margin-bottom: 2px;
+  }
+  .drop-zone .dz-title { font-size: 13px; color: var(--text); font-weight: 600; }
+  .drop-zone .dz-sub { font-size: 11px; color: var(--muted); }
+  .drop-zone .dz-btn {
+    margin-top: 8px; display: inline-block; padding: 5px 14px; background: var(--accent);
+    color: #fff; border-radius: 6px; font-size: 12px; font-weight: 600;
+  }
+  /* 图片操作条 */
+  .avatar-toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; margin: 12px 0 8px; flex-wrap: wrap;
+  }
+  .avatar-stat { font-size: 12px; color: var(--muted); }
+  .avatar-stat b { color: var(--text); font-size: 13px; }
+  .avatar-ops { display: flex; gap: 6px; flex-wrap: wrap; }
+  /* 缩略图网格 */
+  .avatar-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    gap: 9px; max-height: 220px; overflow: auto; margin-bottom: 10px; padding: 2px;
+  }
+  .avatar-card {
+    position: relative; border: 2px solid transparent; border-radius: 9px;
+    overflow: hidden; background: #f3f4f6; cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06); transition: .15s;
+  }
+  .avatar-card:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,.12); }
+  .avatar-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .avatar-card img { width: 100%; height: 76px; object-fit: cover; display: block; }
+  .avatar-card .ac-check {
+    position: absolute; top: 5px; left: 5px; width: 17px; height: 17px;
+    accent-color: var(--accent); cursor: pointer; z-index: 2;
+  }
+  .avatar-card .ac-del {
+    position: absolute; top: 4px; right: 4px; width: 20px; height: 20px;
+    line-height: 18px; text-align: center; border-radius: 50%;
+    background: rgba(0,0,0,.6); color: #fff; font-size: 12px; cursor: pointer;
+    opacity: 0; transition: .15s; z-index: 2;
+  }
+  .avatar-card:hover .ac-del { opacity: 1; }
+  .avatar-card .ac-name {
+    display: block; padding: 3px 5px; font-size: 10px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #fff;
+  }
+
+  /* ===== 报告 ===== */
+  .report-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .report-actions { display: flex; gap: 8px; align-items: center; }
+  .report-check { width: 16px; height: 16px; cursor: pointer; accent-color: var(--accent); flex: none; }
+  .btn-del {
+    background: #fff; color: var(--red); border: 1px solid #f3c2bd; border-radius: 6px;
+    padding: 5px 12px; font-size: 12px; font-weight: 600; min-width: 48px; min-height: 28px;
+  }
+  .btn-del:hover { background: #fdecea; }
+  .run-item, .result-item {
+    border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+    margin-bottom: 10px; cursor: pointer; background: #fff;
+  }
+  .run-item:hover, .result-item:hover { border-color: var(--accent); }
+  .run-item .top, .result-item .top { display: flex; justify-content: space-between; align-items: center; }
+  .small { color: var(--muted); font-size: 12px; }
+  .tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; }
+  .tag.PASS, .tag.BLOCKED { background: #e8f8ef; color: var(--green); }
+  .tag.FAIL, .tag.ACCEPTED { background: #fdecea; color: var(--red); }
+  .tag.RUNNING { background: #eff6ff; color: var(--blue); }
+  .i18n-chips { display:flex; flex-wrap:wrap; gap:7px; margin:8px 0; }
+  .i18n-chip {
+    border:1px solid var(--border); background:#fff; border-radius:999px;
+    padding:6px 13px; font-size:12px; cursor:pointer; transition:.15s; user-select:none;
+  }
+  .i18n-chip:hover { border-color:var(--accent); }
+  .i18n-chip.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .i18n-chip .chip-flag { margin-right:5px; }
+  .i18n-matrix { width:100%; border-collapse:collapse; margin-top:10px; font-size:12px; }
+  .i18n-matrix th, .i18n-matrix td { border:1px solid var(--border); padding:6px; vertical-align:top; }
+  .i18n-matrix th { background:#f7f9fb; white-space:nowrap; }
+  .i18n-matrix td.cell-OK { background:#f4fbf6; }
+  .i18n-matrix td.cell-WARN { background:#fff8e6; }
+  .i18n-matrix td.cell-ERROR { background:#fdecea; }
+  .i18n-matrix img { width:78px; border-radius:4px; cursor:zoom-in; display:block; }
+  .i18n-issue { color:#b26a00; font-size:11px; line-height:1.4; }
+  .report-summary {
+    background: #f0f7ff; border: 1px solid #d6e8ff; border-radius: 8px;
+    padding: 10px 12px; font-size: 13px; color: #1f4e79; margin-bottom: 12px;
+  }
+  .round-summary { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .round-summary span {
+    background:#eef1f4; border-radius:6px; padding:4px 9px; font-size:12px; color:#374151;
+  }
+  .round-summary span.bad { background:#fdecea; color:var(--red); }
+  .round-tag {
+    display:inline-block; background:#eef1f4; color:var(--muted); font-size:11px;
+    border-radius:5px; padding:2px 7px; margin-right:8px; vertical-align:middle; font-weight:500;
+  }
+  .result-item .verdict { font-size: 13px; font-weight: 600; margin: 8px 0 4px; }
+  .result-item .verdict.ok { color: var(--green); }
+  .result-item .verdict.no { color: var(--red); }
+  .result-item .reason { font-size: 12px; color: #374151; line-height: 1.6; }
+  .run-item .small.summary-line { display: block; margin-top: 6px; }
+  .detail { margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 12px; }
+  .shots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .shots img { width: 132px; border: 1px solid var(--border); border-radius: 6px; cursor: zoom-in; }
+
+  /* ===== 浮层 ===== */
+  .float-control {
+    position: fixed; right: 24px; bottom: 24px; z-index: 999; display: none; align-items: center; gap: 8px;
+    background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px;
+    box-shadow: 0 8px 28px rgba(0,0,0,.18);
+  }
+  .float-control.show { display: flex; }
+  .float-control .fc-label { font-size: 12px; color: var(--muted); margin-right: 4px; }
+  .float-control .fc-tag { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
+  .confirm-mask {
+    position: fixed; inset: 0; z-index: 2000; background: rgba(0,0,0,.45);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .confirm-box {
+    background: #fff; border-radius: 11px; padding: 22px 24px; width: 340px; max-width: 90vw;
+    box-shadow: 0 12px 40px rgba(0,0,0,.25);
+  }
+  .confirm-box h3 { margin: 0 0 10px; font-size: 16px; }
+  .confirm-box p { margin: 0 0 18px; font-size: 13px; color: #374151; line-height: 1.6; }
+  .confirm-actions { display: flex; justify-content: flex-end; gap: 10px; }
+  .toast {
+    position: fixed; top: 24px; left: 50%; transform: translateX(-50%); z-index: 3000;
+    background: #2e7d32; color: #fff; padding: 10px 20px; border-radius: 8px;
+    font-size: 13px; box-shadow: 0 6px 20px rgba(0,0,0,.2);
+  }
+  .toast.err { background: var(--red); }
+  .lightbox {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.65);
+    align-items: center; justify-content: center; z-index: 99; padding: 20px;
+  }
+  .lightbox img { max-height: 90vh; max-width: 100%; border-radius: 8px; }
+  @media (max-width: 1100px) { .grid, .live-grid { grid-template-columns: 1fr; } .batch-grid, .quick-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 700px) { .sidebar { width: 66px; } .brand h1, .brand .sub, .nav-item span, .side-foot { display:none; } .nav-item { justify-content:center; } .content { padding: 16px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ============ 侧边导航 ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">T</div>
+      <h1>TENNIX 测试平台</h1>
+      <div class="sub">USB 真机 · ADB 自动化</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-item active" data-page="overview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>总览</span>
+      </div>
+      <div class="nav-item" data-page="device">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
+        <span>真机录用例</span>
+      </div>
+      <div class="nav-item" data-page="batch">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        <span>批量自动化</span>
+      </div>
+      <div class="nav-item" data-page="email">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 6l10 7 10-7"/></svg>
+        <span>邮箱注册登录</span>
+      </div>
+      <div class="nav-item" data-page="i18n">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>
+        <span>多语言走查</span>
+      </div>
+      <div class="nav-item" data-page="reports">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8M8 9h2"/></svg>
+        <span>测试报告</span>
+      </div>
+    </nav>
+    <div class="side-foot">
+      <div><span class="dot" id="sideDot"></span><span id="sideDevText">设备检测中…</span></div>
+      <div style="margin-top:4px">本地服务 · 127.0.0.1:8768</div>
+    </div>
+  </aside>
+
+  <!-- ============ 主区 ============ -->
+  <div class="main">
+    <header>
+      <div class="crumb">TENNIX 测试平台 / <b id="pageTitle">总览</b></div>
+      <div id="deviceBadge" class="badge"><span class="pulse"></span>检测设备中…</div>
+    </header>
+
+    <div class="content">
+      <!-- ---------- 总览 ---------- -->
+      <section id="page-overview" class="page active">
+        <div class="quick-grid" style="margin-bottom:18px">
+          <div class="quick-card" onclick="switchPage('device')">
+            <div class="qi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="11" y1="18" x2="13" y2="18"/></svg></div>
+            <h3>真机录用例</h3><p>连接真机，点选画面生成测试步骤</p>
+          </div>
+          <div class="quick-card" onclick="switchPage('batch')">
+            <div class="qi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+            <h3>批量自动化</h3><p>批量改名、换头像、敏感字与连续测试</p>
+          </div>
+          <div class="quick-card" onclick="switchPage('email')">
+            <div class="qi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 6l10 7 10-7"/></svg></div>
+            <h3>邮箱注册登录</h3><p>临时邮箱接收验证码，自动完成 App 注册登录</p>
+          </div>
+          <div class="quick-card" onclick="switchPage('i18n')">
+            <div class="qi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></div>
+            <h3>多语言走查</h3><p>逐语言遍历页面，检查漏翻与截图矩阵</p>
+          </div>
+          <div class="quick-card" onclick="switchPage('reports')">
+            <div class="qi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg></div>
+            <h3>测试报告</h3><p>查看历史报告、结论与截图证据</p>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div>
+            <div class="card">
+              <h2><span class="bar"></span>设备信息</h2>
+              <div id="deviceInfo" class="kv"><div class="k">状态</div><div>读取中…</div></div>
+            </div>
+            <div class="card">
+              <h2><span class="bar"></span>测试用例</h2>
+              <table>
+                <thead><tr><th style="width:34px"></th><th>用例</th><th style="width:52px">优先级</th><th style="width:42px">步骤</th><th style="width:34px"></th></tr></thead>
+                <tbody id="caseRows"></tbody>
+              </table>
+              <div class="toolbar">
+                <button id="btnAll" class="btn-ghost btn-sm">全选</button>
+                <button id="btnNone" class="btn-ghost btn-sm">全不选</button>
+                <label class="repeat-label" title="选中的用例连续运行几轮，用于稳定性/回归验证">重复
+                  <input id="runRepeat" type="number" min="1" max="20" value="1" class="repeat-input"> 轮
+                </label>
+                <button id="btnRun" class="btn-primary btn-sm">运行选中用例</button>
+                <button class="btn-ghost btn-sm" onclick="switchPage('device')">+ 录制新用例</button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="card">
+              <h2><span class="bar"></span>执行状态</h2>
+              <div class="status-line"><span id="runMsg">尚未运行</span><span id="runCount">0 / 0</span></div>
+              <div class="progress-wrap"><div id="progressBar" class="progress-bar"></div></div>
+              <div class="control-bar" id="controlBar" style="display:none">
+                <button class="btn-sm btn-ghost" id="btnPause">暂停</button>
+                <button class="btn-sm btn-ghost" id="btnResume" style="display:none">继续</button>
+                <button class="btn-sm btn-danger" id="btnStop">停止</button>
+              </div>
+              <pre id="runLog" class="log">选择用例后点击“运行选中用例”开始执行。</pre>
+            </div>
+            <div class="card">
+              <h2><span class="bar"></span>最新报告</h2>
+              <div id="latestReport"><div class="empty">暂无报告，运行测试后自动生成。</div></div>
+              <div class="toolbar"><button class="btn-ghost btn-sm" onclick="switchPage('reports')">查看全部报告 →</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- 真机录用例 ---------- -->
+      <section id="page-device" class="page">
+        <div class="card">
+          <h2><span class="bar"></span>真机画面与录制</h2>
+          <div class="node-tools">
+            <button class="btn-ghost btn-sm" onclick="loadLive(true)">刷新画面</button>
+            <button id="btnLiveAuto" class="btn-primary btn-sm" onclick="toggleLiveAuto()">⏸ 暂停实时</button>
+            <select id="liveInterval" class="filter-input" style="flex:none;width:auto" onchange="setLiveInterval()" title="自动刷新间隔">
+              <option value="1000">1 秒</option>
+              <option value="2000" selected>2 秒</option>
+              <option value="3000">3 秒</option>
+              <option value="5000">5 秒</option>
+            </select>
+            <button class="btn-ghost btn-sm" onclick="deviceAct('wake')">唤醒屏幕</button>
+            <button class="btn-ghost btn-sm" onclick="deviceAct('restart')">重启 App</button>
+            <button class="btn-ghost btn-sm" onclick="deviceAct('back')">返回</button>
+            <button class="btn-ghost btn-sm" onclick="deviceAct('home')">桌面</button>
+            <span class="small" id="liveStatus"></span>
+          </div>
+          <div class="live-grid">
+            <div>
+              <div class="phone-frame">
+                <div class="shot-wrap" id="shotWrap">
+                  <img id="liveImg" src="" alt="真机实时画面" onclick="onShotClick(event)">
+                  <div class="sel-box" id="selBox"></div>
+                </div>
+              </div>
+              <div class="node-tools" style="margin-top:10px">
+                <button class="btn-ghost btn-sm" id="btnSelectMode" onclick="toggleSelectMode()">▧ 框选图像特征</button>
+                <span class="small" id="selectHint">点此进入框选，再在画面上拖出一块区域保存为图像模板</span>
+              </div>
+              <div class="live-tip">画面与控件（含弹窗文字）每 2 秒自动刷新。右侧列表可「记控件点击」「记文字点击」「记断言」，直接点画面记坐标；框选画面可生成图像特征模板。</div>
+            </div>
+            <div>
+              <div class="node-tools">
+                <input id="nodeFilter" class="filter-input" placeholder="筛选控件/文字…" oninput="renderNodes()">
+                <label class="small" style="display:flex;align-items:center;gap:4px;white-space:nowrap"><input type="checkbox" id="nodeTextOnly" onchange="renderNodes()"> 仅文字</label>
+                <span class="small" id="nodeCount"></span>
+              </div>
+              <div id="nodeList" class="node-list"><div class="empty">等待抓取当前控件与文字…</div></div>
+              <div class="sub-card" style="margin-top:12px">
+                <div class="node-tools" style="margin-bottom:6px">
+                  <b style="font-size:13px">图像特征模板库</b>
+                  <button class="btn-ghost btn-sm" onclick="loadImageTemplates()">刷新</button>
+                  <span class="small" id="tplCount"></span>
+                </div>
+                <div id="tplList" class="tpl-list"><div class="empty">还没有模板。用左侧「框选图像特征」在画面上拖出一块区域即可生成。</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2><span class="bar"></span>录制步骤 <span class="small" id="stepCount"></span></h2>
+          <div class="toolbar" style="margin-top:0;margin-bottom:12px">
+            <button class="btn-ghost btn-sm" onclick="addSimpleStep('restart_app')">+ 重启App</button>
+            <button class="btn-ghost btn-sm" onclick="addSimpleStep('back')">+ 返回</button>
+            <button class="btn-ghost btn-sm" onclick="addSimpleStep('sleep')">+ 等待1秒</button>
+            <button class="btn-ghost btn-sm" onclick="addSimpleStep('app_alive')">+ 校验App存活</button>
+            <button class="btn-ghost btn-sm" onclick="addScreenshotStep()">+ 截图</button>
+            <button class="btn-ghost btn-sm" onclick="promptAssert()">+ UI断言</button>
+            <button class="btn-ghost btn-sm" onclick="promptTapText()">+ 点击文字</button>
+            <button class="btn-ghost btn-sm" onclick="promptTapNode()">+ 控件点击</button>
+            <button class="btn-ghost btn-sm" onclick="promptAssertNode()">+ 控件断言</button>
+            <button class="btn-ghost btn-sm" onclick="promptTapImage()">+ 图像点击</button>
+            <button class="btn-ghost btn-sm" onclick="promptAssertImage()">+ 图像断言</button>
+            <button class="btn-ghost btn-sm" onclick="promptIfText()">+ 判断点击</button>
+            <button class="btn-ghost btn-sm" onclick="promptAssertText()">+ 文字断言</button>
+            <button class="btn-ghost btn-sm" onclick="promptDialogTap()">+ 弹窗点击</button>
+            <button class="btn-icon btn-sm" onclick="clearSteps()">清空步骤</button>
+          </div>
+          <div id="stepsBox" class="steps-box"><div class="empty">还没有步骤。点击上方按钮或真机画面开始录制。</div></div>
+        </div>
+
+        <div class="card">
+          <h2><span class="bar"></span>保存用例</h2>
+          <div id="editBanner" class="report-summary" style="display:none;margin-bottom:14px"></div>
+          <div class="form-grid">
+            <div class="field"><label>用例名称</label><input id="caseName" placeholder="例如：登录入口可打开并返回"></div>
+            <div class="field"><label>优先级</label><select id="casePriority"><option>P0</option><option selected>P1</option><option>P2</option></select></div>
+            <div class="field full"><label>用例描述（可选）</label><textarea id="caseDesc" placeholder="描述这个用例验证什么"></textarea></div>
+          </div>
+          <div class="toolbar">
+            <button class="btn-primary" id="saveCaseBtn" onclick="saveCase()">保存为测试用例</button>
+            <button class="btn-ghost" id="cancelEditBtn" style="display:none" onclick="cancelEdit()">取消编辑</button>
+            <span class="small">保存后可在“总览”页勾选运行</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- 批量自动化 ---------- -->
+      <section id="page-batch" class="page">
+        <div class="card">
+          <h2><span class="bar"></span>个人信息批量自动化</h2>
+          <div class="import-bar">
+            <input type="file" id="importFile" accept=".csv,.txt,.xlsx,.xlsm">
+            <select id="importKind">
+              <option value="names">导入名字</option>
+              <option value="sensitive">导入敏感字</option>
+              <option value="avatars">导入头像名单</option>
+            </select>
+            <select id="importColumn" title="数据所在列">
+              <option value="0">第 1 列</option><option value="1">第 2 列</option><option value="2">第 3 列</option>
+            </select>
+            <label><input type="checkbox" id="importHeader" checked> 首行是表头</label>
+            <select id="importMode">
+              <option value="replace">替换现有列表</option>
+              <option value="append">追加到现有列表</option>
+            </select>
+            <button class="btn-primary btn-sm" id="btnImport">导入</button>
+            <button class="btn-ghost btn-sm" id="btnQuick" title="不重启 App，停留在个人信息页连续修改名字和头像">连续测试</button>
+            <a id="templateLink" href="/api/template?kind=names" download>下载 CSV 模板</a>
+          </div>
+          <div id="importPreview" class="import-preview"></div>
+          <div class="batch-grid">
+            <div class="batch-box">
+              <h3>批量修改名字</h3>
+              <textarea id="namesInput" placeholder="每行一个名字"></textarea>
+              <div class="toolbar"><button class="btn-ghost btn-sm" onclick="saveList('names')">保存列表</button><button class="btn-primary btn-sm" onclick="startBatch('name')">开始测试</button></div>
+            </div>
+            <div class="batch-box">
+              <h3>批量更换头像</h3>
+              <label class="drop-zone" id="avatarDrop" ondragover="avatarDrag(event,true)" ondragleave="avatarDrag(event,false)" ondrop="avatarDropFiles(event)">
+                <input type="file" id="avatarFile" accept="image/*" multiple onchange="importAvatars(event)">
+                <div class="dz-icon">⇧</div>
+                <div class="dz-title">点击选择图片，或将图片拖到此处</div>
+                <div class="dz-sub">支持 png / jpg / webp · 单张 ≤ 12MB · 可多选</div>
+                <span class="dz-btn">+ 选择图片</span>
+              </label>
+              <div class="avatar-toolbar">
+                <span class="avatar-stat" id="avatarCount">已选 0 / 0 张</span>
+                <span class="avatar-ops">
+                  <button class="btn-ghost btn-sm" onclick="toggleAllAvatars()" id="btnAvatarAll">全选</button>
+                  <button class="btn-ghost btn-sm" id="btnDelAvatars" onclick="deleteSelectedAvatars()" disabled>删除选中</button>
+                  <button class="btn-danger btn-sm" id="btnClearAvatars" onclick="clearAllAvatars()" disabled>一键删除全部</button>
+                </span>
+              </div>
+              <div id="avatarList" class="avatar-grid"></div>
+              <div class="toolbar">
+                <button class="btn-primary btn-sm" onclick="startBatch('avatar')">开始更换</button>
+              </div>
+              <div class="small" id="avatarTip">勾选图片后点「开始更换」，会自动换头像并停留在个人信息页。</div>
+            </div>
+            <div class="batch-box">
+              <h3>敏感字测试</h3>
+              <textarea id="sensitiveInput" placeholder="每行一个敏感字/词"></textarea>
+              <div class="toolbar"><button class="btn-ghost btn-sm" onclick="saveList('sensitive')">保存列表</button><button class="btn-primary btn-sm" onclick="startBatch('sensitive')">开始测试</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- 测试报告 ---------- -->
+      <section id="page-reports" class="page">
+        <div class="card">
+          <div class="report-toolbar">
+            <h2 style="margin:0"><span class="bar"></span>历史报告</h2>
+            <div class="report-actions">
+              <button class="btn-sm btn-ghost" id="btnDelSelected" onclick="deleteSelected()" disabled>删除选中<span id="selCount"></span></button>
+              <button class="btn-sm btn-danger" onclick="clearReports()">一键删除全部</button>
+            </div>
+          </div>
+          <div id="reportList" style="margin-top:14px"><div class="empty">暂无报告</div></div>
+        </div>
+      </section>
+
+      <!-- ---------- 报告详情（独立页） ---------- -->
+      <section id="page-report-detail" class="page">
+        <div class="card">
+          <div class="report-toolbar">
+            <h2 style="margin:0"><span class="bar"></span>报告详情</h2>
+            <div class="report-actions">
+              <button class="btn-sm btn-ghost" onclick="switchPage('reports')">← 返回报告列表</button>
+              <button class="btn-sm btn-danger" id="btnDelCurrentReport" onclick="deleteCurrentReport()">删除本报告</button>
+            </div>
+          </div>
+          <div id="reportDetail"></div>
+        </div>
+      </section>
+
+      <!-- ---------- 邮箱注册登录 ---------- -->
+      <section id="page-email" class="page">
+        <div class="card">
+          <h2><span class="bar"></span>邮箱注册登录自动化</h2>
+          <p class="small">使用 GuerrillaMail 临时邮箱 → 调用 TENNIX 后端发验证码 → 从邮箱自动取码 → 在 App 填入验证码并提交登录。验证码登录即无账号自动注册；新用户注册后会自动设置密码。可按版本选择 App，也可自定义邮箱前缀/后缀创建邮箱。</p>
+
+          <div class="sub-card" style="margin:12px 0;padding:14px;border:1px solid var(--line,#e3e6ef);border-radius:10px">
+            <div style="font-weight:600;margin-bottom:10px">① 选择 App 版本</div>
+            <div class="toolbar" style="flex-wrap:wrap;gap:8px;align-items:center">
+              <select id="emailApp" class="filter-input" style="width:280px" onchange="onAppChange()">
+                <option value="">加载中…</option>
+              </select>
+              <span id="emailAppHint" class="small">默认使用当前设备上的 TENNIX 版本</span>
+            </div>
+          </div>
+
+          <div class="sub-card" style="margin:12px 0;padding:14px;border:1px solid var(--line,#e3e6ef);border-radius:10px">
+            <div style="font-weight:600;margin-bottom:10px">② 创建邮箱（前缀可手动/随机，后缀可选）</div>
+            <div class="toolbar" style="flex-wrap:wrap;gap:8px;align-items:center">
+              <input id="emailPrefix" class="filter-input" placeholder="邮箱前缀（留空随机）" style="width:200px">
+              <button class="btn-ghost btn-sm" onclick="randomEmailPrefix()">随机前缀</button>
+              <select id="emailDomain" class="filter-input" style="width:210px"><option value="">后缀加载中…</option></select>
+              <button class="btn-ghost btn-sm" id="btnCreateMail" onclick="createTestMailbox()">创建邮箱</button>
+            </div>
+          </div>
+
+          <div class="sub-card" style="margin:12px 0;padding:14px;border:1px solid var(--line,#e3e6ef);border-radius:10px">
+            <div style="font-weight:600;margin-bottom:10px">③ 已有会话 / 自动化登录</div>
+            <div class="toolbar" style="margin:4px 0;flex-wrap:wrap;gap:8px;align-items:center">
+              <input id="emailSid" class="filter-input" value="324757855" placeholder="邮箱会话 ID (mail_id)" style="width:190px">
+              <button class="btn-ghost btn-sm" onclick="useSessionMailbox()">使用此会话</button>
+              <input id="emailPassword" class="filter-input" value="a12345678" placeholder="注册后设置的密码" style="width:170px">
+              <button class="btn-primary btn-sm" id="btnEmailLogin" onclick="startEmailLogin()">开始自动化登录</button>
+            </div>
+          </div>
+
+          <div class="sub-card" style="margin:12px 0;padding:14px;border:1px solid var(--line,#e3e6ef);border-radius:10px">
+            <div style="font-weight:600;margin-bottom:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <span>④ 已创建的邮箱 / 密码记录</span>
+              <span id="savedMailCount" class="small" style="font-weight:400">（0）</span>
+              <button class="btn-ghost btn-sm" style="margin-left:auto" onclick="addMailboxFromCurrent()">＋ 记录当前</button>
+              <button class="btn-ghost btn-sm" onclick="clearSavedMailboxes()">清空列表</button>
+            </div>
+            <div style="overflow:auto">
+              <table id="savedMailTable">
+                <thead><tr><th style="width:34%">邮箱地址</th><th>密码</th><th>会话 ID</th><th>App 版本</th><th>创建时间</th><th style="width:120px">操作</th></tr></thead>
+                <tbody id="savedMailBody"></tbody>
+              </table>
+            </div>
+            <div id="savedMailEmpty" class="small" style="padding:10px 0;color:var(--muted)">尚未创建邮箱。创建后会自动记录在这里（保存在本机浏览器，刷新不丢失）。</div>
+          </div>
+
+          <div class="kv" style="margin:10px 0">
+            <div class="k">临时邮箱</div><div id="emailAddr"><span class="small">尚未选择，点「创建邮箱」或「使用此会话」</span></div>
+            <div class="k">验证码</div><div id="emailCode"><span class="small">—</span></div>
+            <div class="k">手动验证码</div><div><input id="manualCode" class="filter-input" placeholder="收不到邮件时手动填入" style="width:200px"></div>
+          </div>
+          <div class="status-line"><span id="emailMsg">准备就绪</span><span id="emailCount">0 / 1</span></div>
+          <div class="progress-wrap"><div id="emailProgress" class="progress-bar" style="width:0%"></div></div>
+          <pre id="emailLog" class="log">尚未开始。可创建邮箱或使用已有会话，再点「开始自动化登录」。</pre>
+        </div>
+      </section>
+
+      <!-- ---------- 多语言走查 ---------- -->
+      <section id="page-i18n" class="page">
+        <div class="card">
+          <h2><span class="bar"></span>App 多语言走查</h2>
+          <p class="small">逐语言切换 App 界面 → 遍历所选页面 → 截图 + 抓控件树 → 自动检测漏翻（中文残留 / 翻译 key / 占位符）→ 生成「页面 × 语言」矩阵。自动检测只标「疑似」，译文正确性仍需人工看截图确认。注：日文与中文共用汉字，日文页跳过「中文残留」自动检测，靠截图人工看。走查结束或暂停都会把 App 切回简体中文。</p>
+
+          <div style="margin:14px 0 4px;font-weight:500">1 · 选择语言（可多选一起跑，也可点单个语言立即切换）</div>
+          <div class="i18n-chips" id="i18nLangs"></div>
+          <div class="toolbar" style="margin:4px 0 12px;gap:8px">
+            <button class="btn-ghost btn-sm" onclick="i18nSelectLangs('all')">全选语言</button>
+            <button class="btn-ghost btn-sm" onclick="i18nSelectLangs('none')">全不选</button>
+            <span class="small" id="i18nLangHint">提示：单击语言标签左侧圆点圆圈可直接切 App 语言</span>
+          </div>
+
+          <div style="font-weight:500">2 · 选择走查页面</div>
+          <div class="i18n-chips" id="i18nPages"></div>
+          <div class="toolbar" style="margin:4px 0 12px;gap:8px">
+            <button class="btn-ghost btn-sm" onclick="i18nSelectPages('all')">全选页面</button>
+            <button class="btn-ghost btn-sm" onclick="i18nSelectPages('none')">全不选</button>
+          </div>
+
+          <div style="font-weight:500">3 · 自动检测项</div>
+          <div class="toolbar" style="margin:6px 0 12px;gap:14px">
+            <label class="small" style="display:flex;align-items:center;gap:5px"><input type="checkbox" id="chkChinese" checked> 中文残留</label>
+            <label class="small" style="display:flex;align-items:center;gap:5px"><input type="checkbox" id="chkKey" checked> 翻译 key 泄露</label>
+            <label class="small" style="display:flex;align-items:center;gap:5px"><input type="checkbox" id="chkPlaceholder" checked> 占位符未替换</label>
+          </div>
+
+          <div class="toolbar" style="margin-top:6px;gap:8px">
+            <button class="btn-primary btn-sm" id="btnI18nRun" onclick="startI18n()">开始走查</button>
+            <button class="btn-ghost btn-sm" id="btnI18nPause" onclick="controlI18n('pause')" style="display:none">暂停</button>
+            <button class="btn-ghost btn-sm" id="btnI18nResume" onclick="controlI18n('resume')" style="display:none">继续</button>
+            <button class="btn-danger btn-sm" id="btnI18nStop" onclick="controlI18n('stop')" style="display:none">停止</button>
+            <span class="small" id="i18nReady">准备就绪</span>
+          </div>
+          <div class="status-line" style="margin-top:12px"><span id="i18nMsg">尚未开始</span><span id="i18nCount">0 / 0</span></div>
+          <div class="progress-wrap"><div id="i18nProgress" class="progress-bar" style="width:0%"></div></div>
+          <pre id="i18nLog" class="log">选择语言和页面后点「开始走查」。</pre>
+        </div>
+
+        <div class="card" id="i18nResultCard" style="display:none">
+          <h2><span class="bar"></span>走查结果矩阵</h2>
+          <div class="report-summary" id="i18nSummary"></div>
+          <div style="overflow:auto"><table class="i18n-matrix" id="i18nMatrix"></table></div>
+          <p class="small" style="margin-top:8px">点击截图可放大。🟢 无疑似问题 · 🟡 有疑似问题（点开看文字） · 🔴 执行失败</p>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- 悬浮控制条 -->
+<div class="float-control" id="floatControl">
+  <span class="fc-tag" id="fcStatus">运行中</span>
+  <span class="fc-label" id="fcCount">0 / 0</span>
+  <button class="btn-sm btn-ghost" id="fcPause">暂停</button>
+  <button class="btn-sm btn-ghost" id="fcResume" style="display:none">继续</button>
+  <button class="btn-sm btn-danger" id="fcStop">停止</button>
+</div>
+
+<div id="lightbox" class="lightbox" onclick="this.style.display='none'"><img id="lightboxImg" src="" alt="截图预览"></div>
+<div id="confirmModal" class="confirm-mask" style="display:none" onclick="if(event.target===this)closeConfirm()">
+  <div class="confirm-box">
+    <h3 id="confirmTitle">确认操作</h3>
+    <p id="confirmMsg"></p>
+    <div class="confirm-actions">
+      <button class="btn-sm btn-ghost" onclick="closeConfirm()">取消</button>
+      <button class="btn-sm btn-danger" id="confirmOk">确认删除</button>
+    </div>
+  </div>
+</div>
+<div id="promptModal" class="confirm-mask" style="display:none" onclick="if(event.target===this)closePrompt()">
+  <div class="confirm-box">
+    <h3 id="promptTitle">输入</h3>
+    <div id="promptFields"></div>
+    <div class="confirm-actions">
+      <button class="btn-sm btn-ghost" onclick="closePrompt()">取消</button>
+      <button class="btn-sm btn-primary" id="promptOk">确定</button>
+    </div>
+  </div>
+</div>
+<div id="toast" class="toast" style="display:none"></div>
+
+<script>
+/* ================= 通用 ================= */
+async function api(url, options) {
+  const res = await fetch(url, options);
+  return await res.json();
+}
+let currentRunId = null;
+let pollTimer = null;
+let currentPage = 'overview';
+
+const PAGE_TITLES = {overview:'总览', device:'真机录用例', batch:'批量自动化', email:'邮箱注册登录', i18n:'多语言走查', reports:'测试报告', 'report-detail':'报告详情'};
+function switchPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const target = document.getElementById('page-' + page);
+  if (target) target.classList.add('active');
+  // 报告详情属于"测试报告"栏目的子页，保持测试报告导航高亮
+  const navKey = page === 'report-detail' ? 'reports' : page;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === navKey));
+  document.getElementById('pageTitle').textContent = PAGE_TITLES[page] || page;
+  window.scrollTo({top: 0, behavior: 'smooth'});
+  currentPage = page;
+  if (page === 'reports') loadReports();
+  if (page === 'i18n') loadI18nConfig();
+  if (page === 'email') loadEmailOptions();
+  if (page === 'report-detail' && !currentReport) {
+    // 直接进入详情但没有数据，退回列表
+    switchPage('reports');
+    return;
+  }
+  if (page === 'device') {
+    if (!liveLoaded) loadLive(true);   // 首进立即抓一次
+    startLiveAuto();                    // 之后自动定时刷新
+    loadImageTemplates();              // 加载图像特征模板库
+    if (!window._selEventsInit) { initSelectEvents(); window._selEventsInit = true; }
+  } else {
+    stopLiveAuto();                     // 离开真机页停止刷新，避免后台无效请求
+  }
+}
+document.querySelectorAll('.nav-item').forEach(n => n.addEventListener('click', () => switchPage(n.dataset.page)));
+
+let toastTimer = null;
+function showToast(msg, isErr) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (isErr ? ' err' : '');
+  t.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2600);
+}
+
+let confirmCallback = null;
+function showConfirm(title, msg, cb, okText) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmMsg').textContent = msg;
+  document.getElementById('confirmOk').textContent = okText || '确认删除';
+  confirmCallback = cb;
+  document.getElementById('confirmModal').style.display = 'flex';
+}
+function closeConfirm() {
+  document.getElementById('confirmModal').style.display = 'none';
+  confirmCallback = null;
+}
+
+/* 页面内输入弹窗：替代原生 prompt（预览面板会拦截） */
+let promptCallback = null;
+function showPrompt(title, fields, cb, okText) {
+  document.getElementById('promptTitle').textContent = title;
+  document.getElementById('promptFields').innerHTML = fields.map(f => `
+    <div style="margin:10px 0;text-align:left">
+      <div class="small" style="margin-bottom:4px">${escapeHtml(f.label)}</div>
+      <input id="prompt_${f.key}" class="filter-input" style="width:100%;box-sizing:border-box"
+             value="${escapeAttr(f.value || '')}" placeholder="${escapeAttr(f.placeholder || '')}">
+    </div>`).join('');
+  document.getElementById('promptOk').textContent = okText || '确定';
+  promptCallback = cb;
+  document.getElementById('promptModal').style.display = 'flex';
+  const first = document.getElementById('prompt_' + fields[0].key);
+  if (first) setTimeout(() => first.focus(), 50);
+}
+function closePrompt() {
+  document.getElementById('promptModal').style.display = 'none';
+  promptCallback = null;
+}
+document.getElementById('promptOk').addEventListener('click', () => {
+  if (!promptCallback) return;
+  const values = {};
+  document.querySelectorAll('#promptFields input').forEach(el => {
+    values[el.id.replace('prompt_', '')] = el.value.trim();
+  });
+  const cb = promptCallback;
+  closePrompt();
+  cb(values);
+});
+document.getElementById('confirmOk').addEventListener('click', async () => {
+  const cb = confirmCallback;
+  closeConfirm();
+  if (!cb) return;
+  try { await cb(); }
+  catch (e) { console.error(e); showToast('操作失败：' + (e && e.message ? e.message : e), true); }
+});
+
+function showBig(src) {
+  document.getElementById('lightboxImg').src = src;
+  document.getElementById('lightbox').style.display = 'flex';
+}
+
+/* ================= 设备 ================= */
+async function loadDevice() {
+  const info = await api('/api/device');
+  const badge = document.getElementById('deviceBadge');
+  const box = document.getElementById('deviceInfo');
+  const dot = document.getElementById('sideDot');
+  const sideText = document.getElementById('sideDevText');
+  if (info.connected) {
+    badge.className = 'badge';
+    badge.innerHTML = '<span class="pulse"></span>设备已连接';
+    dot.className = 'dot on';
+    sideText.textContent = info.model + ' · 已连接';
+    box.innerHTML = `
+      <div class="k">设备型号</div><div>${info.model}</div>
+      <div class="k">序列号</div><div class="mono">${info.serial}</div>
+      <div class="k">Android</div><div>${info.android}</div>
+      <div class="k">包名</div><div class="mono">${info.package}</div>
+      <div class="k">Activity</div><div class="mono">${info.activity}</div>`;
+  } else {
+    badge.className = 'badge off';
+    badge.innerHTML = '<span class="pulse"></span>设备未连接';
+    dot.className = 'dot';
+    sideText.textContent = '设备未连接';
+    box.innerHTML = `<div class="k">状态</div><div style="color:var(--red)">${info.error || '未检测到设备'}</div>
+                     <div class="k">提示</div><div>请确认手机已开启 USB 调试并授权本机。</div>`;
+  }
+}
+
+/* ================= 用例（总览） ================= */
+let cases = [];
+let editingCaseId = null;   // 当前正在编辑的用例 ID（null 表示新增）
+
+async function loadCases() {
+  cases = await api('/api/cases');
+  const tbody = document.getElementById('caseRows');
+  tbody.innerHTML = cases.map(c => {
+    // 内置用例若被编辑过，API 返回的 custom=true，需要能「恢复默认」
+    const builtin = /^TC00[1-6]$/.test(c.id);
+    const tag = c.custom ? '<span class="tag-custom">已改</span>' : '';
+    const editBtn = `<button class="btn-icon" title="编辑用例" onclick="editCase('${c.id}')">✎</button>`;
+    const delBtn = c.custom
+      ? `<button class="btn-icon" title="${builtin ? '恢复默认' : '删除用例'}" onclick="removeCase('${c.id}','${c.name}',${builtin})">✕</button>`
+      : '';
+    return `
+    <tr>
+      <td><input type="checkbox" class="case-check" value="${c.id}"></td>
+      <td><div>${c.name}${tag}</div><div class="small">${c.desc || ''}</div></td>
+      <td><span class="pri ${c.priority}">${c.priority}</span></td>
+      <td class="small">${c.steps}</td>
+      <td style="white-space:nowrap">${editBtn}${delBtn}</td>
+    </tr>`;
+  }).join('');
+}
+function selectedIds() {
+  return Array.from(document.querySelectorAll('.case-check:checked')).map(el => el.value);
+}
+function removeCase(id, name, builtin) {
+  const title = builtin ? '恢复默认用例' : '删除用例';
+  const msg = builtin
+    ? '用例「' + name + '」是内置用例的修改版，确定恢复为出厂默认吗？'
+    : '确定删除录制的用例「' + name + '」吗？';
+  showConfirm(title, msg, async () => {
+    const url = '/api/cases?id=' + encodeURIComponent(id) + (builtin ? '&reset=1' : '');
+    const res = await api(url, {method: 'DELETE'});
+    if (res.error) { showToast(res.error, true); return; }
+    showToast(builtin ? '已恢复默认用例 ' + id : '已删除用例 ' + id);
+    await loadCases();
+  }, builtin ? '确认恢复' : '确认删除');
+}
+
+async function editCase(id) {
+  const c = cases.find(x => x.id === id);
+  if (!c) { showToast('未找到用例', true); return; }
+  // 服务器列表不含完整步骤，单独拉取详情
+  const detail = await api('/api/cases/detail?id=' + encodeURIComponent(id));
+  if (detail.error) { showToast(detail.error, true); return; }
+  editingCaseId = id;
+  document.getElementById('caseName').value = detail.name || '';
+  document.getElementById('casePriority').value = detail.priority || 'P1';
+  document.getElementById('caseDesc').value = detail.desc || '';
+  recordedSteps = JSON.parse(JSON.stringify(detail.steps || []));
+  renderSteps();
+  updateEditBanner();
+  switchPage('device');
+  showToast('正在编辑用例 ' + id + '，修改后点「保存修改」');
+}
+
+function updateEditBanner() {
+  const banner = document.getElementById('editBanner');
+  const saveBtn = document.getElementById('saveCaseBtn');
+  const cancelBtn = document.getElementById('cancelEditBtn');
+  if (editingCaseId) {
+    banner.style.display = 'flex';
+    banner.textContent = '正在编辑用例 ' + editingCaseId + '（保存后将更新该用例）';
+    saveBtn.textContent = '保存修改';
+    cancelBtn.style.display = '';
+  } else {
+    banner.style.display = 'none';
+    saveBtn.textContent = '保存为测试用例';
+    cancelBtn.style.display = 'none';
+  }
+}
+function cancelEdit() {
+  editingCaseId = null;
+  recordedSteps = [];
+  document.getElementById('caseName').value = '';
+  document.getElementById('caseDesc').value = '';
+  renderSteps();
+  updateEditBanner();
+  showToast('已取消编辑');
+}
+
+/* ================= 运行与暂停 ================= */
+async function startRun() {
+  const ids = selectedIds();
+  const btn = document.getElementById('btnRun');
+  if (!ids.length) { showToast('请至少选择一个用例'); return; }
+  let repeat = parseInt(document.getElementById('runRepeat').value, 10);
+  if (!repeat || repeat < 1) repeat = 1;
+  if (repeat > 20) { repeat = 20; document.getElementById('runRepeat').value = 20; }
+  btn.disabled = true; btn.textContent = '执行中…';
+  const resp = await api('/api/run', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({case_ids: ids, repeat: repeat})
+  });
+  if (resp.error) { showToast(resp.error, true); btn.disabled = false; btn.textContent = '运行选中用例'; return; }
+  currentRunId = resp.run_id;
+  document.getElementById('runLog').textContent = '任务已创建: ' + resp.run_id;
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(pollRun, 1000);
+  pollRun();
+}
+
+function applyRunState(state) {
+  document.getElementById('runMsg').textContent = state.message || '';
+  document.getElementById('runCount').textContent = (state.current || 0) + ' / ' + (state.total || 0);
+  const pct = state.total ? Math.round((state.current || 0) * 100 / state.total) : 0;
+  document.getElementById('progressBar').style.width = pct + '%';
+  if (state.logs) document.getElementById('runLog').textContent = state.logs.join('\n');
+
+  const active = ['RUNNING', 'PAUSED', 'STOPPING'].includes(state.status);
+  document.getElementById('controlBar').style.display = active ? 'flex' : 'none';
+  document.getElementById('btnPause').style.display = state.status === 'RUNNING' ? '' : 'none';
+  document.getElementById('btnResume').style.display = state.status === 'PAUSED' ? '' : 'none';
+  document.getElementById('btnStop').style.display = (state.status === 'RUNNING' || state.status === 'PAUSED') ? '' : 'none';
+
+  const fc = document.getElementById('floatControl');
+  fc.classList.toggle('show', active);
+  const fcTag = document.getElementById('fcStatus');
+  fcTag.textContent = state.status === 'PAUSED' ? '已暂停' : state.status === 'STOPPING' ? '停止中' : '运行中';
+  fcTag.style.background = state.status === 'PAUSED' ? '#fff3cd' : '#e8f5e9';
+  fcTag.style.color = state.status === 'PAUSED' ? '#856404' : '#2e7d32';
+  document.getElementById('fcCount').textContent = (state.current || 0) + ' / ' + (state.total || 0);
+  document.getElementById('fcPause').style.display = state.status === 'RUNNING' ? '' : 'none';
+  document.getElementById('fcResume').style.display = state.status === 'PAUSED' ? '' : 'none';
+  document.getElementById('fcStop').style.display = (state.status === 'RUNNING' || state.status === 'PAUSED') ? '' : 'none';
+}
+
+async function pollRun() {
+  if (!currentRunId) return;
+  const state = await api('/api/run?id=' + encodeURIComponent(currentRunId));
+  applyRunState(state);
+  if (['DONE', 'ERROR', 'STOPPED'].includes(state.status)) {
+    clearInterval(pollTimer); pollTimer = null;
+    document.getElementById('controlBar').style.display = 'none';
+    document.getElementById('floatControl').classList.remove('show');
+    const btn = document.getElementById('btnRun');
+    btn.disabled = false; btn.textContent = '运行选中用例';
+    currentRunId = null;
+    await loadReports();
+    await loadLatest();
+    // 运行完成自动打开新报告的详情页
+    if (state.report) {
+      const file = state.report.report_file || (state.run_id + '.json');
+      currentReport = Object.assign({}, state.report, {report_file: file});
+      renderReport(currentReport);
+      switchPage('report-detail');
+    }
+  }
+}
+
+async function controlRun(action) {
+  if (!currentRunId) return;
+  closeConfirm();
+  const optimistic = {
+    pause:  {status: 'PAUSED',   message: '正在暂停…'},
+    resume: {status: 'RUNNING',  message: '正在继续…'},
+    stop:   {status: 'STOPPING', message: '正在停止…'},
+  }[action];
+  if (optimistic) applyRunState(optimistic);
+  const tips = {pause: '已暂停', resume: '已继续', stop: '正在停止'};
+  if (tips[action]) showToast(tips[action]);
+  try {
+    const resp = await api('/api/control', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({run_id: currentRunId, action: action})
+    });
+    if (resp.error) showToast(resp.error, true);
+  } catch (e) { showToast('控制指令发送失败，请重试', true); }
+  pollRun();
+}
+
+/* ================= 真机录用例 ================= */
+let liveLoaded = false;
+let liveNodes = [];
+let recordedSteps = [];
+let liveAuto = true;          // 进入真机页默认开启实时刷新
+let liveTimer = null;
+let liveBusy = false;         // 防重入：上一次抓取未完成则跳过本次，避免请求堆积
+let liveIntervalMs = 2000;
+
+function nowStamp() {
+  const d = new Date();
+  const p = n => String(n).padStart(2, '0');
+  return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+
+async function loadLive(manual = false) {
+  if (liveBusy) return;
+  liveBusy = true;
+  const status = document.getElementById('liveStatus');
+  if (manual) status.textContent = '正在抓取…';
+  try {
+    const data = await api('/api/device/live');
+    if (data.error || !data.connected) {
+      status.textContent = (data.error || '设备未连接') + (manual ? '' : ' · ' + nowStamp());
+      if (manual) showToast(data.error || '设备未连接', true);   // 自动模式不弹 toast，避免反复打扰
+      return;
+    }
+    document.getElementById('liveImg').src = '/artifacts/' + data.screenshot + '?t=' + Date.now();
+    liveNodes = data.nodes || [];
+    status.textContent = '已抓取 ' + liveNodes.length + ' 个控件 · ' + nowStamp();
+    liveLoaded = true;
+    renderNodes();
+  } catch (e) {
+    status.textContent = '抓取失败 · ' + nowStamp();
+    if (manual) showToast('抓取画面失败', true);
+  } finally {
+    liveBusy = false;
+  }
+}
+
+function startLiveAuto() {
+  stopLiveAuto();
+  if (!liveAuto) return;
+  liveTimer = setInterval(() => { if (currentPage === 'device') loadLive(false); }, liveIntervalMs);
+  updateLiveAutoBtn();
+}
+function stopLiveAuto() {
+  if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
+}
+function toggleLiveAuto() {
+  liveAuto = !liveAuto;
+  if (liveAuto) { startLiveAuto(); loadLive(true); showToast('已开启实时刷新'); }
+  else { stopLiveAuto(); updateLiveAutoBtn(); showToast('已暂停实时刷新'); }
+}
+function setLiveInterval() {
+  liveIntervalMs = parseInt(document.getElementById('liveInterval').value, 10) || 2000;
+  if (liveAuto) { startLiveAuto(); showToast('刷新间隔已设为 ' + (liveIntervalMs / 1000) + ' 秒'); }
+}
+function updateLiveAutoBtn() {
+  const btn = document.getElementById('btnLiveAuto');
+  btn.textContent = liveAuto ? '⏸ 暂停实时' : '▶ 开启实时';
+  btn.className = (liveAuto ? 'btn-primary' : 'btn-ghost') + ' btn-sm';
+}
+
+async function deviceAct(action, extra) {
+  try {
+    const body = Object.assign({action: action}, extra || {});
+    const res = await api('/api/device/action', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+    });
+    if (res.error) { showToast(res.error, true); return; }
+    showToast('已执行：' + res.message);
+    // 会改变画面的操作：稍等一下再刷新，让 App 有时间响应
+    if (['restart', 'back', 'home', 'wake', 'tap', 'tap_text', 'tap_node', 'tap_image'].includes(action)) {
+      setTimeout(() => loadLive(true), 600);
+    }
+  } catch (e) { showToast('设备操作失败', true); }
+}
+
+function renderNodes() {
+  const filter = (document.getElementById('nodeFilter').value || '').trim().toLowerCase();
+  const textOnly = document.getElementById('nodeTextOnly').checked;
+  const list = document.getElementById('nodeList');
+  const scrollTop = list.scrollTop;   // 自动刷新时保留滚动位置，避免跳动
+  const shown = liveNodes.filter(n => {
+    if (textOnly && !(n.text || n.desc)) return false;
+    if (!filter) return true;
+    return ((n.text || '') + ' ' + (n.desc || '') + ' ' + (n.cls || '') + ' ' + (n.rid || '')).toLowerCase().includes(filter);
+  });
+  window._shownNodes = shown;   // 供控件特征按钮按索引取节点
+  const textCount = liveNodes.filter(n => n.text || n.desc).length;
+  document.getElementById('nodeCount').textContent = shown.length + ' / ' + liveNodes.length + '（文字 ' + textCount + '）';
+  if (!shown.length) { list.innerHTML = '<div class="empty">没有匹配的控件</div>'; return; }
+  list.innerHTML = shown.map((n, idx) => {
+    const label = (n.text || n.desc || n.cls || '(无文本)');
+    const pos = (n.x != null) ? ('坐标 (' + n.x + ',' + n.y + ')') : '无坐标';
+    const txt = n.text || n.desc || '';
+    const nav = n.x != null
+      ? `<button class="node-btn" title="把该坐标作为一个点击步骤记录下来" onclick="recordTap(${n.x},${n.y})">记坐标</button>
+         <button class="node-btn try" title="立即在真机上点击该坐标，验证位置是否正确" onclick="deviceAct('tap',{x:${n.x},y:${n.y}})">试坐标点击</button>`
+      : '';
+    const textBtns = txt
+      ? `<button class="node-btn" title="按文字定位点击（记录步骤），位置变化也能点中" onclick="recordTextTap('${escapeAttr(txt)}')">记文字点击</button>
+         <button class="node-btn" title="断言页面控件树包含此文字" onclick="recordAssert('${escapeAttr(txt)}')">记断言</button>
+         <button class="node-btn try" title="立即在真机上按文字点击，验证能否定位" onclick="deviceAct('tap_text',{text:'${escapeAttr(txt)}'})">试文字点击</button>`
+      : '';
+    // 控件特征：优先用 resource-id，否则用 class+文字/描述
+    const ctrlBtn = `<button class="node-btn ctrl" title="按控件特征（resource-id/class/文字）定位点击，抗位置变化" onclick="recordNodeTapFromList(${idx})">记控件点击</button>
+      <button class="node-btn ctrl try" title="立即用控件特征在真机上试点击" onclick="tryNodeFromList(${idx})">试控件</button>`;
+    const ridHtml = n.rid ? `<span class="np node-rid">rid=${escapeHtml(n.rid)}</span>` : '';
+    return `<div class="node-row" data-idx="${idx}">
+      <div class="nl"><b>${escapeHtml(label)}</b>${ridHtml}<span class="np">${n.cls}${n.clickable ? ' · 可点击' : ''} · ${pos}</span></div>
+      <div class="na">${ctrlBtn}${textBtns}${nav}</div>
+    </div>`;
+  }).join('');
+  list.scrollTop = scrollTop;
+}
+
+/* ===== 控件特征定位 ===== */
+function nodeAttrs(n) {
+  // 构造控件特征：resource-id 优先，其次 class；文字/描述作为补充
+  const a = {exact: true};
+  if (n.rid) a.rid = n.rid;
+  else if (n.cls) a.cls = n.cls;
+  if (n.text) a.text = n.text;
+  else if (n.desc) a.desc = n.desc;
+  if (n.rid && (n.text || n.desc)) a.exact = false; // 有 rid 时文字用包含匹配更稳
+  return a;
+}
+function recordNodeTapFromList(idx) {
+  const n = (window._shownNodes || [])[idx];
+  if (!n) { showToast('节点已变化，请刷新后重试', true); return; }
+  const step = Object.assign({action: 'tap_node'}, nodeAttrs(n));
+  recordedSteps.push(step);
+  renderSteps();
+  showToast('已记录控件点击：' + (n.rid || n.text || n.desc || n.cls));
+}
+function tryNodeFromList(idx) {
+  const n = (window._shownNodes || [])[idx];
+  if (!n) { showToast('节点已变化，请刷新后重试', true); return; }
+  deviceAct('tap_node', nodeAttrs(n));
+}
+function promptTapNode() {
+  showPrompt('控件特征点击', [
+    {key:'rid', label:'resource-id（最稳定，留空则不用）', placeholder:'例如：com.tenniix.app.dev:id/btn_login'},
+    {key:'cls', label:'class 控件类型（留空则不用）', placeholder:'例如：Button、TextView'},
+    {key:'text', label:'text 文本（留空则不用）', placeholder:'例如：确定'},
+    {key:'desc', label:'content-desc 描述（留空则不用）', placeholder:'例如：登录按钮'},
+    {key:'exact', label:'true=精确匹配；false=包含匹配', value:'true'}
+  ], v => {
+    if (!v.rid && !v.cls && !v.text && !v.desc) { showToast('至少填写一项控件特征', true); return; }
+    const step = {action:'tap_node', rid:v.rid, cls:v.cls, text:v.text, desc:v.desc, exact: v.exact !== 'false'};
+    recordedSteps.push(step);
+    renderSteps(); showToast('已记录控件点击步骤');
+  }, '添加步骤');
+}
+function promptAssertNode() {
+  showPrompt('控件特征断言', [
+    {key:'rid', label:'resource-id（留空则不用）', placeholder:'例如：com.tenniix.app.dev:id/tv_title'},
+    {key:'cls', label:'class（留空则不用）', placeholder:'例如：TextView'},
+    {key:'text', label:'text 文本（留空则不用）', placeholder:'例如：个人中心'},
+    {key:'desc', label:'content-desc（留空则不用）', placeholder:'例如：标题'},
+    {key:'exists', label:'true=应存在；false=应不存在', value:'true'},
+    {key:'exact', label:'true=精确匹配；false=包含匹配', value:'true'}
+  ], v => {
+    if (!v.rid && !v.cls && !v.text && !v.desc) { showToast('至少填写一项控件特征', true); return; }
+    recordedSteps.push({action:'assert_node', rid:v.rid, cls:v.cls, text:v.text, desc:v.desc,
+      exists: v.exists !== 'false', exact: v.exact !== 'false'});
+    renderSteps(); showToast('已记录控件断言步骤');
+  }, '添加步骤');
+}
+
+/* ===== 图像特征定位 ===== */
+let selectMode = false;
+let selStart = null;
+
+function toggleSelectMode() {
+  selectMode = !selectMode;
+  const btn = document.getElementById('btnSelectMode');
+  const hint = document.getElementById('selectHint');
+  const wrap = document.getElementById('shotWrap');
+  btn.textContent = selectMode ? '✓ 框选中（点画面拖动）' : '▧ 框选图像特征';
+  btn.className = selectMode ? 'btn-primary btn-sm' : 'btn-ghost btn-sm';
+  wrap.classList.toggle('selecting', selectMode);
+  hint.textContent = selectMode
+    ? '在画面上按住鼠标拖出一块区域，松开后填写模板名称保存'
+    : '点此进入框选，再在画面上拖出一块区域保存为图像模板';
+  if (!selectMode) document.getElementById('selBox').style.display = 'none';
+}
+
+function onShotClick(event) {
+  if (selectMode) return;   // 框选模式下不记录坐标点击
+  const img = event.currentTarget;
+  if (!img.naturalWidth) { showToast('画面尚未加载', true); return; }
+  const rect = img.getBoundingClientRect();
+  const x = Math.round((event.clientX - rect.left) * img.naturalWidth / rect.width);
+  const y = Math.round((event.clientY - rect.top) * img.naturalHeight / rect.height);
+  recordedSteps.push({action: 'tap', x: x, y: y});
+  renderSteps();
+  showToast('已记录点击 (' + x + ',' + y + ')');
+}
+
+function selPos(ev) {
+  const img = document.getElementById('liveImg');
+  const rect = img.getBoundingClientRect();
+  let x = ev.clientX - rect.left, y = ev.clientY - rect.top;
+  x = Math.max(0, Math.min(rect.width, x));
+  y = Math.max(0, Math.min(rect.height, y));
+  return {x, y, rect, nw: img.naturalWidth, nh: img.naturalHeight};
+}
+function initSelectEvents() {
+  const wrap = document.getElementById('shotWrap');
+  const box = document.getElementById('selBox');
+  wrap.addEventListener('mousedown', ev => {
+    if (!selectMode) return;
+    ev.preventDefault();
+    const p = selPos(ev);
+    selStart = p;
+    box.style.display = 'block';
+    box.style.left = p.x + 'px'; box.style.top = p.y + 'px';
+    box.style.width = '0px'; box.style.height = '0px';
+  });
+  window.addEventListener('mousemove', ev => {
+    if (!selectMode || !selStart) return;
+    const p = selPos(ev);
+    box.style.left = Math.min(selStart.x, p.x) + 'px';
+    box.style.top = Math.min(selStart.y, p.y) + 'px';
+    box.style.width = Math.abs(p.x - selStart.x) + 'px';
+    box.style.height = Math.abs(p.y - selStart.y) + 'px';
+  });
+  window.addEventListener('mouseup', ev => {
+    if (!selectMode || !selStart) return;
+    const p = selPos(ev);
+    const x1 = Math.min(selStart.x, p.x), y1 = Math.min(selStart.y, p.y);
+    const w = Math.abs(p.x - selStart.x), h = Math.abs(p.y - selStart.y);
+    selStart = null;
+    if (w < 12 || h < 12) { box.style.display='none'; showToast('选区太小，请重新框选', true); return; }
+    // 换算到原图像素
+    const sx = Math.round(x1 * p.nw / p.rect.width);
+    const sy = Math.round(y1 * p.nh / p.rect.height);
+    const sw = Math.round(w * p.nw / p.rect.width);
+    const sh = Math.round(h * p.nh / p.rect.height);
+    cropAndSaveTemplate(sx, sy, sw, sh);
+  });
+}
+
+function cropAndSaveTemplate(sx, sy, sw, sh) {
+  const img = document.getElementById('liveImg');
+  if (!img.naturalWidth) { showToast('画面尚未加载', true); return; }
+  showPrompt('保存图像特征', [
+    {key:'name', label:'给这块图像起个名字', placeholder:'例如：登录按钮图标'}
+  ], v => {
+    if (!v.name) { showToast('请输入模板名称', true); return; }
+    const canvas = document.createElement('canvas');
+    canvas.width = sw; canvas.height = sh;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+    const dataUrl = canvas.toDataURL('image/png');
+    api('/api/image/template/save', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({name: v.name, image: dataUrl})
+    }).then(res => {
+      if (res.error) { showToast(res.error, true); return; }
+      showToast('已保存图像模板：' + v.name);
+      document.getElementById('selBox').style.display = 'none';
+      toggleSelectMode();
+      loadImageTemplates();
+    }).catch(e => showToast('保存失败：' + (e.message || e), true));
+  }, '保存模板');
+}
+
+async function loadImageTemplates() {
+  try {
+    const res = await api('/api/image/templates');
+    const tpls = res.templates || [];
+    document.getElementById('tplCount').textContent = '（' + tpls.length + ' 个）';
+    const list = document.getElementById('tplList');
+    if (!tpls.length) {
+      list.innerHTML = '<div class="empty">还没有模板。用左侧「框选图像特征」在画面上拖出一块区域即可生成。</div>';
+      return;
+    }
+    list.innerHTML = tpls.map(t => `
+      <div class="tpl-card">
+        <img src="/image-templates/${encodeURIComponent(t.file)}?t=${Date.now()}" alt="${escapeAttr(t.name)}">
+        <div class="tpl-name" title="${escapeAttr(t.name)}">${escapeHtml(t.name)}</div>
+        <div class="small" style="color:var(--muted)">${t.w}×${t.h}</div>
+        <div class="tpl-acts">
+          <button class="node-btn try" title="在当前画面定位该图像（不点击）" onclick="deviceAct('find_image',{template:'${escapeAttr(t.file)}'})">试定位</button>
+          <button class="node-btn" title="删除该模板" onclick="deleteTpl('${escapeAttr(t.file)}')">删</button>
+        </div>
+      </div>`).join('');
+  } catch (e) { showToast('加载图像模板失败', true); }
+}
+function deleteTpl(file) {
+  showConfirm('删除图像模板', '确定删除这个图像模板吗？', async () => {
+    await api('/api/image/template/delete', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({file: file})
+    });
+    showToast('已删除'); loadImageTemplates();
+  }, '删除');
+}
+function promptTapImage() {
+  showPrompt('图像特征点击', [
+    {key:'template', label:'图像模板文件名（可从上方模板库查看）', placeholder:'例如：登录按钮图标.png'},
+    {key:'threshold', label:'相似度阈值 0-1（越高越严格，默认0.85）', value:'0.85'}
+  ], v => {
+    if (!v.template) { showToast('请填写模板文件名', true); return; }
+    recordedSteps.push({action:'tap_image', template:v.template, threshold: parseFloat(v.threshold) || 0.85});
+    renderSteps(); showToast('已记录图像点击步骤');
+  }, '添加步骤');
+}
+function promptAssertImage() {
+  showPrompt('图像特征断言', [
+    {key:'template', label:'图像模板文件名', placeholder:'例如：登录按钮图标.png'},
+    {key:'exists', label:'true=应出现；false=应不出现', value:'true'},
+    {key:'threshold', label:'相似度阈值 0-1（默认0.85）', value:'0.85'}
+  ], v => {
+    if (!v.template) { showToast('请填写模板文件名', true); return; }
+    recordedSteps.push({action:'assert_image', template:v.template,
+      exists: v.exists !== 'false', threshold: parseFloat(v.threshold) || 0.85});
+    renderSteps(); showToast('已记录图像断言步骤');
+  }, '添加步骤');
+}
+
+function recordTap(x, y) {
+  recordedSteps.push({action: 'tap', x: x, y: y});
+  renderSteps(); showToast('已记录点击 (' + x + ',' + y + ')');
+}
+function recordAssert(text) {
+  recordedSteps.push({action: 'dump', assert_contains: [text]});
+  renderSteps(); showToast('已记录断言：' + text);
+}
+function promptAssert() {
+  showPrompt('UI 断言', [
+    {key:'kw', label:'输入要断言的关键词（页面控件树需包含此文本）', placeholder:'例如：训练'}
+  ], v => { if (v.kw) recordAssert(v.kw); }, '添加步骤');
+}
+function recordTextTap(text, exact) {
+  recordedSteps.push({action:'tap_text', text: text, exact: !!exact});
+  renderSteps(); showToast('已记录点击文字：' + text);
+}
+function promptTapText() {
+  showPrompt('点击特定文字', [
+    {key:'text', label:'文字内容（支持部分匹配）', placeholder:'例如：确定'},
+    {key:'exact', label:'填 true 必须完全一致；留空/false 为部分匹配', value:'false'}
+  ], v => {
+    if (!v.text) { showToast('请输入文字', true); return; }
+    recordTextTap(v.text, v.exact === 'true');
+  }, '添加步骤');
+}
+function promptIfText() {
+  showPrompt('判断文字存在再点击', [
+    {key:'when', label:'判断文字（存在才继续）', placeholder:'例如：允许'},
+    {key:'text', label:'存在时点击的文字（留空则点判断文字本身）', placeholder:'例如：允许'},
+    {key:'else_text', label:'不存在时点击的文字（留空则跳过）', placeholder:'可选'}
+  ], v => {
+    if (!v.when) { showToast('请输入判断文字', true); return; }
+    recordedSteps.push({action:'tap_if_text', when:v.when, text:v.text, else_text:v.else_text});
+    renderSteps(); showToast('已记录判断点击步骤');
+  }, '添加步骤');
+}
+function promptAssertText() {
+  showPrompt('文字存在断言', [
+    {key:'text', label:'要判断的文字', placeholder:'例如：用户反馈'},
+    {key:'exists', label:'填 true 表示应存在，false 表示应不存在', value:'true'}
+  ], v => {
+    if (!v.text) { showToast('请输入文字', true); return; }
+    recordedSteps.push({action:'assert_text', text:v.text, exists: v.exists !== 'false'});
+    renderSteps(); showToast('已记录文字断言步骤');
+  }, '添加步骤');
+}
+function promptDialogTap() {
+  showPrompt('弹窗点击', [
+    {key:'texts', label:'候选按钮文字（逗号分隔，命中第一个即点击）',
+     value:'确定,确认,允许,同意,知道了,关闭,OK'}
+  ], v => {
+    const list = v.texts.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+    if (!list.length) { showToast('请填写候选文字', true); return; }
+    recordedSteps.push({action:'tap_any', texts:list});
+    renderSteps(); showToast('已记录弹窗点击步骤');
+  }, '添加步骤');
+}
+function addSimpleStep(action) {
+  if (action === 'sleep') recordedSteps.push({action: 'sleep', seconds: 1});
+  else if (action === 'screenshot') recordedSteps.push({action: 'screenshot', name: 'step_' + (recordedSteps.length + 1)});
+  else recordedSteps.push({action: action});
+  renderSteps();
+}
+function addScreenshotStep() { addSimpleStep('screenshot'); }
+function clearSteps() {
+  if (!recordedSteps.length) return;
+  showConfirm('清空步骤', '确定清空当前录制的所有步骤吗？', () => { recordedSteps = []; renderSteps(); }, '确认清空');
+}
+function removeStep(i) { recordedSteps.splice(i, 1); renderSteps(); }
+function moveStep(i, dir) {
+  const j = i + dir;
+  if (j < 0 || j >= recordedSteps.length) return;
+  const tmp = recordedSteps[i]; recordedSteps[i] = recordedSteps[j]; recordedSteps[j] = tmp;
+  renderSteps();
+}
+function stepText(s) {
+  switch (s.action) {
+    case 'restart_app': return '重启 App 到首页';
+    case 'sleep': return '等待 ' + s.seconds + ' 秒';
+    case 'tap': return '点击坐标 (' + s.x + ', ' + s.y + ')';
+    case 'tap_text': return '点击文字「' + s.text + '」' + (s.exact ? '（精确）' : '');
+    case 'tap_if_text': {
+      const target = s.text || s.when;
+      const alt = s.else_text ? ('否则点击「' + s.else_text + '」') : '否则跳过';
+      return '判断点击：若「' + s.when + '」存在则点击「' + target + '」，' + alt;
+    }
+    case 'assert_text': return '文字断言：「' + s.text + '」' + (s.exists === false ? '应不存在' : '应存在');
+    case 'tap_node': {
+      const f = [s.rid && ('rid=' + s.rid), s.cls && ('class=' + s.cls),
+                 s.text && ('text=' + s.text), s.desc && ('desc=' + s.desc)].filter(Boolean).join(' ');
+      return '控件点击：' + f + (s.exact === false ? '（包含）' : '（精确）');
+    }
+    case 'assert_node': {
+      const f = [s.rid && ('rid=' + s.rid), s.cls && ('class=' + s.cls),
+                 s.text && ('text=' + s.text), s.desc && ('desc=' + s.desc)].filter(Boolean).join(' ');
+      return '控件断言：' + f + (s.exists === false ? '应不存在' : '应存在');
+    }
+    case 'tap_image': return '图像点击：' + s.template + '（阈值 ' + (s.threshold || 0.85) + '）';
+    case 'assert_image': return '图像断言：' + s.template + (s.exists === false ? '应不出现' : '应出现') + '（阈值 ' + (s.threshold || 0.85) + '）';
+    case 'tap_any': return '弹窗点击：命中「' + (s.texts || []).join(' / ') + '」即点击';
+    case 'back': return '返回上一页';
+    case 'dump': return 'UI 断言：包含「' + (s.assert_contains || []).join('、') + '」';
+    case 'screenshot': return '截图：' + s.name;
+    case 'app_alive': return '校验 App 存活且在前台';
+    default: return s.action;
+  }
+}
+function renderSteps() {
+  const box = document.getElementById('stepsBox');
+  document.getElementById('stepCount').textContent = '(' + recordedSteps.length + ' 步)';
+  if (!recordedSteps.length) { box.innerHTML = '<div class="empty">还没有步骤。点击上方按钮或真机画面开始录制。</div>'; return; }
+  box.innerHTML = recordedSteps.map((s, i) => `
+    <div class="step-row">
+      <span class="idx">${i + 1}</span>
+      <span class="desc">${escapeHtml(stepText(s))}</span>
+      <span class="acts">
+        <button class="btn-icon" title="上移" onclick="moveStep(${i},-1)">↑</button>
+        <button class="btn-icon" title="下移" onclick="moveStep(${i},1)">↓</button>
+        <button class="btn-icon" title="删除" onclick="removeStep(${i})">✕</button>
+      </span>
+    </div>`).join('');
+}
+
+async function saveCase() {
+  const name = document.getElementById('caseName').value.trim();
+  if (!name) { showToast('请填写用例名称', true); return; }
+  if (!recordedSteps.length) { showToast('请至少录制一个步骤', true); return; }
+  const payload = {
+    name: name,
+    priority: document.getElementById('casePriority').value,
+    desc: document.getElementById('caseDesc').value.trim(),
+    steps: recordedSteps
+  };
+  const isEdit = !!editingCaseId;
+  const url = isEdit ? ('/api/cases?id=' + encodeURIComponent(editingCaseId)) : '/api/cases';
+  const res = await api(url, {
+    method: isEdit ? 'PUT' : 'POST',
+    headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+  });
+  if (res.error) { showToast(res.error, true); return; }
+  showToast((isEdit ? '已更新用例 ' : '已保存用例 ') + res.case.id);
+  editingCaseId = null;
+  document.getElementById('caseName').value = '';
+  document.getElementById('caseDesc').value = '';
+  recordedSteps = []; renderSteps(); updateEditBanner();
+  await loadCases();
+  switchPage('overview');
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(s) { return escapeHtml(s); }
+
+/* ================= 批量自动化 ================= */
+let avatarSelected = new Set();   // 已勾选的图片文件名
+
+async function loadImports() {
+  const data = await api('/api/imports');
+  document.getElementById('namesInput').value = (data.names || []).join('\n');
+  document.getElementById('sensitiveInput').value = (data.sensitive || []).join('\n');
+  renderAvatarGrid(data.avatars || []);
+}
+
+function renderAvatarGrid(files) {
+  const valid = files.filter(f => /\.(png|jpe?g|webp)$/i.test(f));
+  // 保留仍存在的勾选
+  avatarSelected = new Set(Array.from(avatarSelected).filter(f => valid.includes(f)));
+  const box = document.getElementById('avatarList');
+  box.innerHTML = valid.map(a => `
+    <div class="avatar-card ${avatarSelected.has(a) ? 'selected' : ''}" data-name="${escapeAttr(a)}" onclick="toggleAvatar('${escapeAttr(a)}')">
+      <input type="checkbox" class="ac-check" ${avatarSelected.has(a) ? 'checked' : ''} onclick="event.stopPropagation();toggleAvatar('${escapeAttr(a)}')">
+      <span class="ac-del" title="删除图片" onclick="event.stopPropagation();deleteAvatar('${escapeAttr(a)}')">✕</span>
+      <img src="/avatars/${encodeURIComponent(a)}?t=${Date.now()}" alt="${escapeAttr(a)}" onerror="this.style.opacity='.2'">
+      <span class="ac-name" title="${escapeAttr(a)}">${escapeHtml(a)}</span>
+    </div>`).join('') || '<div class="empty">暂无图片 · 请在上方导入</div>';
+  updateAvatarCount();
+}
+
+function toggleAvatar(name) {
+  if (avatarSelected.has(name)) avatarSelected.delete(name);
+  else avatarSelected.add(name);
+  renderAvatarGrid(Array.from(document.querySelectorAll('#avatarList .avatar-card')).map(c => c.dataset.name));
+}
+
+function toggleAllAvatars() {
+  const all = Array.from(document.querySelectorAll('#avatarList .avatar-card')).map(c => c.dataset.name);
+  if (!all.length) { showToast('请先导入图片'); return; }
+  if (avatarSelected.size === all.length) avatarSelected.clear();
+  else all.forEach(a => avatarSelected.add(a));
+  renderAvatarGrid(all);
+}
+
+function updateAvatarCount() {
+  const total = document.querySelectorAll('#avatarList .avatar-card').length;
+  const el = document.getElementById('avatarCount');
+  if (el) el.textContent = '已选 ' + avatarSelected.size + ' / ' + total + ' 张';
+  const btn = document.getElementById('btnAvatarAll');
+  if (btn) btn.textContent = (total && avatarSelected.size === total) ? '全不选' : '全选';
+  const del = document.getElementById('btnDelAvatars');
+  if (del) { del.disabled = !avatarSelected.size; del.textContent = '删除选中' + (avatarSelected.size ? ' (' + avatarSelected.size + ')' : ''); }
+  const clear = document.getElementById('btnClearAvatars');
+  if (clear) clear.disabled = !total;
+}
+
+function avatarDrag(e, on) {
+  e.preventDefault(); e.stopPropagation();
+  document.getElementById('avatarDrop').classList.toggle('dragover', on);
+}
+function avatarDropFiles(e) {
+  e.preventDefault(); e.stopPropagation();
+  document.getElementById('avatarDrop').classList.remove('dragover');
+  uploadAvatarFiles(e.dataTransfer.files);
+}
+async function importAvatars(e) {
+  await uploadAvatarFiles(e.target.files);
+  e.target.value = '';   // 允许重复选同一批
+}
+
+async function uploadAvatarFiles(fileList) {
+  const files = Array.from(fileList || []).filter(f => /\.(png|jpe?g|webp)$/i.test(f.name));
+  if (!files.length) { showToast('请选择 png / jpg / webp 图片', true); return; }
+  const images = [];
+  for (const f of files) {
+    try { images.push({name: f.name, base64: await readFileAsBase64(f)}); }
+    catch (err) { /* 忽略读取失败的单张 */ }
+  }
+  if (!images.length) { showToast('图片读取失败', true); return; }
+  showToast('正在导入 ' + images.length + ' 张图片…');
+  const res = await api('/api/avatar/upload', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({images: images})
+  });
+  if (res.error) { showToast('导入失败: ' + res.error, true); return; }
+  const saved = res.saved || [];
+  saved.forEach(a => avatarSelected.add(a));   // 新导入的默认勾选
+  await loadImports();
+  const failMsg = (res.failed && res.failed.length) ? '，' + res.failed.length + ' 张失败' : '';
+  document.getElementById('avatarTip').textContent = '已导入 ' + saved.length + ' 张图片' + failMsg + '，勾选后点「开始更换」自动换头像。';
+  showToast('成功导入 ' + saved.length + ' 张图片');
+}
+
+/* 删除统一入口：单张/选中/全部共用，失败给明确原因，成功局部刷新不闪烁 */
+let deletingAvatars = false;
+const DELETE_BATCH = 20;   // 每批删除数量，避免一次请求删除过多被环境安全策略中断
+
+// 从页面与状态中移除已删除的卡片（局部更新，不整页刷新）
+function applyRemovedCards(removed) {
+  removed.forEach(f => {
+    avatarSelected.delete(f);
+    const card = Array.from(document.querySelectorAll('#avatarList .avatar-card')).find(c => c.dataset.name === f);
+    if (card) card.remove();
+  });
+  updateAvatarCount();
+  const box = document.getElementById('avatarList');
+  if (!box.querySelector('.avatar-card')) {
+    box.innerHTML = '<div class="empty">暂无图片 · 请在上方导入</div>';
+  }
+}
+
+async function performDelete(files, title, msg, all) {
+  if (!files.length) { showToast('请先选择要删除的图片', true); return; }
+  if (deletingAvatars) { showToast('正在删除中，请稍候', true); return; }
+  showConfirm(title, msg, async () => {
+    deletingAvatars = true;
+    const tip = document.getElementById('avatarTip');
+    let totalDeleted = 0, allFailed = [];
+    try {
+      // all=true 由服务端一次清空；否则前端分批删除，降低单次请求压力
+      const batches = all ? [null] : [];
+      if (!all) for (let i = 0; i < files.length; i += DELETE_BATCH) batches.push(files.slice(i, i + DELETE_BATCH));
+
+      for (let bi = 0; bi < batches.length; bi++) {
+        const batch = batches[bi];
+        tip.textContent = '正在删除 ' + (bi + 1) + ' / ' + batches.length + ' 批（已删 ' + totalDeleted + ' 张）…';
+        const res = await api('/api/avatars/delete', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(all ? {all: true} : {files: batch})
+        });
+        if (res.error) { allFailed.push({name: '(批 ' + (bi + 1) + ')', error: res.error}); continue; }
+        totalDeleted += res.deleted || 0;
+        allFailed = allFailed.concat(res.failed || []);
+        if (batch) applyRemovedCards(res.removed || []);
+      }
+
+      // 删除后刷新真实列表，确保卡片与磁盘一致（尤其 all 清空时）
+      const fresh = await api('/api/imports');
+      renderAvatarGrid((fresh.avatars || []).filter(f => /\.(png|jpe?g|webp)$/i.test(f)));
+      const failed = allFailed;
+      const failMsg = failed.length
+        ? '，失败 ' + failed.length + ' 张（' + (failed[0].name || '') + '：' + (failed[0].error || '未知原因') + '）'
+        : '';
+      const restCount = document.querySelectorAll('#avatarList .avatar-card').length;
+      tip.textContent = '已删除 ' + totalDeleted + ' 张图片，剩余 ' + restCount + ' 张' + failMsg + '。';
+      showToast('已删除 ' + totalDeleted + ' 张图片' + failMsg, failed.length > 0);
+    } catch (e) {
+      // 网络中断：重新拉取列表，告知实际删除结果，而不是只报 Failed to fetch
+      let info = '';
+      try {
+        const data = await api('/api/imports');
+        const rest = (data.avatars || []).filter(f => /\.(png|jpe?g|webp)$/i.test(f));
+        const actual = files.filter(f => !rest.includes(f)).length;
+        avatarSelected = new Set(Array.from(avatarSelected).filter(f => rest.includes(f)));
+        renderAvatarGrid(rest);
+        info = '实际已删除 ' + actual + ' 张，剩余 ' + rest.length + ' 张。剩余图片可稍后重试。';
+      } catch (_) { info = '请刷新页面查看已删除结果。'; }
+      tip.textContent = '删除请求被中断。' + info;
+      showToast('删除请求被中断。' + info, true);
+    } finally {
+      deletingAvatars = false;
+    }
+  }, '确认删除');
+}
+function deleteAvatar(name) {
+  performDelete([name], '删除图片', '确定删除图片「' + name + '」吗？');
+}
+function deleteSelectedAvatars() {
+  const files = Array.from(avatarSelected);
+  performDelete(files, '删除选中图片', '确定删除选中的 ' + files.length + ' 张图片吗？此操作不可恢复。');
+}
+function clearAllAvatars() {
+  const files = Array.from(document.querySelectorAll('#avatarList .avatar-card')).map(c => c.dataset.name);
+  // all=true 让服务端直接清空目录，不依赖前端列表状态，避免个别图片漏删
+  performDelete(files, '删除全部图片', '确定删除全部 ' + files.length + ' 张图片吗？此操作不可恢复。', true);
+}
+async function saveList(kind) {
+  const id = kind === 'names' ? 'namesInput' : 'sensitiveInput';
+  const content = document.getElementById(id).value;
+  await api('/api/imports/' + kind, {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({content: content})
+  });
+  showToast('列表已保存');
+}
+async function startBatch(kind) {
+  let items = [];
+  if (kind === 'name') items = document.getElementById('namesInput').value.split('\n').map(s => s.trim()).filter(Boolean);
+  else if (kind === 'sensitive') items = document.getElementById('sensitiveInput').value.split('\n').map(s => s.trim()).filter(Boolean);
+  else items = Array.from(avatarSelected).map(a => 'data/avatars/' + a);
+  if (!items.length) { showToast('请至少导入一项数据'); return; }
+  const resp = await api('/api/batch', {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({kind: kind, items: items})
+  });
+  if (resp.error) { showToast(resp.error, true); return; }
+  currentRunId = resp.run_id;
+  document.getElementById('runLog').textContent = '批量任务已创建: ' + resp.run_id;
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(pollRun, 1000);
+  pollRun();
+  switchPage('overview');
+}
+/* ================= 邮箱注册登录 ================= */
+let testMailbox = null;
+let emailRunId = null;
+let emailPollTimer = null;
+
+async function useSessionMailbox() {
+  const sid = document.getElementById('emailSid').value.trim();
+  if (!sid) { showToast('请填写邮箱会话 ID', true); return; }
+  try {
+    // 用会话 ID 反查邮箱地址：通过读取收件箱接口验证会话有效性，
+    // 邮箱地址由后端 run_email_login 自动反查，这里先展示会话已就绪。
+    const res = await api('/api/email/messages?sid=' + encodeURIComponent(sid));
+    if (res.error) { showToast(res.error, true); return; }
+    testMailbox = {sid_token: sid, email: '（由会话 ' + sid + ' 自动识别）'};
+    document.getElementById('emailAddr').textContent = '会话 ' + sid + '（邮箱地址运行时自动识别）';
+    document.getElementById('emailMsg').textContent = '会话已就绪，点「开始自动化登录」';
+    showToast('邮箱会话 ' + sid + ' 已就绪，共 ' + (res.messages || []).length + ' 封邮件');
+  } catch (e) { showToast('会话无效：' + (e.message || e), true); }
+}
+
+let emailDomains = [];
+let emailApps = [];
+
+/* ===== 已创建邮箱/密码记录（本地持久化） ===== */
+const SAVED_MAIL_KEY = 'tennix_saved_mailboxes';
+let savedMailboxes = [];
+
+function loadSavedMailboxes() {
+  try {
+    const raw = localStorage.getItem(SAVED_MAIL_KEY);
+    savedMailboxes = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(savedMailboxes)) savedMailboxes = [];
+  } catch (e) { savedMailboxes = []; }
+  renderSavedMailboxes();
+}
+
+function persistSavedMailboxes() {
+  try { localStorage.setItem(SAVED_MAIL_KEY, JSON.stringify(savedMailboxes)); } catch (e) {}
+}
+
+function addSavedMailbox(email, password, sid, pkg) {
+  if (!email && !sid) return;
+  const key = (email || '') + '|' + (sid || '');
+  const exist = savedMailboxes.find(m => ((m.email || '') + '|' + (m.sid || '')) === key);
+  const rec = {
+    email: email || '', password: password || '', sid: sid || '',
+    package: pkg || '', createdAt: exist ? exist.createdAt : Date.now()
+  };
+  if (exist) Object.assign(exist, rec);
+  else savedMailboxes.unshift(rec);
+  persistSavedMailboxes();
+  renderSavedMailboxes();
+}
+
+function renderSavedMailboxes() {
+  const body = document.getElementById('savedMailBody');
+  if (!body) return;
+  const cnt = document.getElementById('savedMailCount');
+  const empty = document.getElementById('savedMailEmpty');
+  if (cnt) cnt.textContent = '（' + savedMailboxes.length + '）';
+  if (empty) empty.style.display = savedMailboxes.length ? 'none' : '';
+  body.innerHTML = savedMailboxes.map((m, i) => {
+    const shortPkg = (m.package || '—').replace(/^com\.(tenniix|cloudhearing)\./, '');
+    const when = m.createdAt ? new Date(m.createdAt).toLocaleString('zh-CN', {hour12:false}) : '—';
+    return '<tr>' +
+      '<td class="mono">' + escapeHtml(m.email || '—') + '</td>' +
+      '<td class="mono">' + escapeHtml(m.password || '—') + '</td>' +
+      '<td class="mono">' + escapeHtml(m.sid || '—') + '</td>' +
+      '<td>' + escapeHtml(shortPkg) + '</td>' +
+      '<td class="small">' + escapeHtml(when) + '</td>' +
+      '<td>' +
+        '<button class="btn-ghost btn-sm" onclick="useSavedMailbox(' + i + ')">载入</button> ' +
+        '<button class="btn-icon" title="删除" onclick="deleteSavedMailbox(' + i + ')">✕</button>' +
+      '</td></tr>';
+  }).join('');
+}
+
+function useSavedMailbox(i) {
+  const m = savedMailboxes[i];
+  if (!m) return;
+  if (m.email) {
+    testMailbox = {sid_token: m.sid, email: m.email};
+    document.getElementById('emailAddr').textContent = m.email;
+  } else if (m.sid) {
+    testMailbox = {sid_token: m.sid, email: ''};
+    document.getElementById('emailAddr').textContent = '会话 ' + m.sid + '（邮箱地址运行时自动识别）';
+  }
+  if (m.sid) document.getElementById('emailSid').value = m.sid;
+  if (m.password) document.getElementById('emailPassword').value = m.password;
+  if (m.package) {
+    const sel = document.getElementById('emailApp');
+    if (sel && Array.from(sel.options).some(o => o.value === m.package)) { sel.value = m.package; onAppChange(); }
+  }
+  document.getElementById('emailMsg').textContent = '已载入记录，点「开始自动化登录」即可';
+  showToast('已载入邮箱 ' + (m.email || ('会话 ' + m.sid)));
+}
+
+function deleteSavedMailbox(i) {
+  if (!confirm('确定删除这条邮箱记录吗？')) return;
+  savedMailboxes.splice(i, 1);
+  persistSavedMailboxes();
+  renderSavedMailboxes();
+  showToast('已删除');
+}
+
+function clearSavedMailboxes() {
+  if (!savedMailboxes.length) { showToast('列表为空', true); return; }
+  if (!confirm('确定清空全部 ' + savedMailboxes.length + ' 条邮箱记录吗？')) return;
+  savedMailboxes = [];
+  persistSavedMailboxes();
+  renderSavedMailboxes();
+  showToast('已清空全部记录');
+}
+
+function addMailboxFromCurrent() {
+  const email = (document.getElementById('emailAddr').textContent || '').trim();
+  const sid = document.getElementById('emailSid').value.trim();
+  const password = document.getElementById('emailPassword').value.trim();
+  const pkg = document.getElementById('emailApp').value.trim();
+  const realEmail = email && !email.startsWith('尚未') && !email.startsWith('会话') ? email : '';
+  if (!realEmail && !sid) { showToast('请先创建邮箱或填写会话 ID', true); return; }
+  addSavedMailbox(realEmail, password, sid, pkg);
+  showToast('已记录 ' + (realEmail || ('会话 ' + sid)));
+}
+
+async function loadEmailOptions() {
+  // 已创建的邮箱/密码记录
+  loadSavedMailboxes();
+  // 后缀域名
+  try {
+    const d = await api('/api/email/domains');
+    emailDomains = d.domains || [];
+    const sel = document.getElementById('emailDomain');
+    sel.innerHTML = emailDomains.map(x => '<option value="' + x + '">' + x + '</option>').join('');
+    document.getElementById('emailPrefix').placeholder = '邮箱前缀（随机：' + (d.random_prefix || '') + '）';
+  } catch (e) { /* 用默认后缀 */ }
+  // App 版本
+  try {
+    const a = await api('/api/apps');
+    emailApps = a.packages || [];
+    const sel = document.getElementById('emailApp');
+    if (!emailApps.length) {
+      sel.innerHTML = '<option value="">未发现 TENNIX 版本</option>';
+    } else {
+      sel.innerHTML = emailApps.map(p => '<option value="' + p + '">' + p + '</option>').join('');
+      if (a.current && emailApps.includes(a.current)) sel.value = a.current;
+      document.getElementById('emailAppHint').textContent =
+        '共 ' + emailApps.length + ' 个版本；不同版本会自动切换包名与启动页';
+    }
+  } catch (e) { /* 忽略 */ }
+}
+
+function onAppChange() {
+  const sel = document.getElementById('emailApp');
+  document.getElementById('emailAppHint').textContent =
+    '已选 ' + (sel.value || '默认') + '，登录自动化将在此版本执行';
+}
+
+function randomEmailPrefix() {
+  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  let s = 'qa';
+  for (let i = 0; i < 7; i++) s += chars[Math.floor(Math.random() * chars.length)];
+  document.getElementById('emailPrefix').value = s;
+}
+
+async function createTestMailbox() {
+  const btn = document.getElementById('btnCreateMail');
+  btn.disabled = true; btn.textContent = '创建中…';
+  try {
+    const prefix = document.getElementById('emailPrefix').value.trim();
+    const domain = document.getElementById('emailDomain').value.trim();
+    const res = await api('/api/email/create', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({prefix: prefix, domain: domain})
+    });
+    if (res.error) { showToast(res.error, true); return; }
+    testMailbox = res;
+    document.getElementById('emailAddr').textContent = res.email;
+    document.getElementById('emailSid').value = res.sid_token || '';
+    document.getElementById('emailMsg').textContent = '邮箱已创建，可以开始自动化登录';
+    // 自动记录到当前页面的邮箱列表
+    addSavedMailbox(res.email, document.getElementById('emailPassword').value.trim(),
+                    res.sid_token || '', document.getElementById('emailApp').value.trim());
+    showToast('已创建邮箱 ' + res.email);
+  } catch (e) { showToast('创建失败：' + (e.message || e), true); }
+  finally { btn.disabled = false; btn.textContent = '创建邮箱'; }
+}
+
+async function startEmailLogin() {
+  // 未选择邮箱时，默认用输入框里的会话 ID（邮箱地址后端自动反查）
+  if (!testMailbox) {
+    const sid = document.getElementById('emailSid').value.trim();
+    if (!sid) { showToast('请填写邮箱会话 ID 或先创建新邮箱', true); return; }
+    testMailbox = {sid_token: sid, email: ''};
+  }
+  if (emailRunId) { showToast('任务进行中，请等待完成', true); return; }
+  const btn = document.getElementById('btnEmailLogin');
+  btn.disabled = true; btn.textContent = '执行中…';
+  try {
+    const payload = {sid_token: testMailbox.sid_token, timeout: 90,
+                     code: document.getElementById('manualCode').value.trim(),
+                     package: document.getElementById('emailApp').value.trim(),
+                     password: document.getElementById('emailPassword').value.trim()};
+    if (testMailbox.email && !testMailbox.email.startsWith('（')) payload.email = testMailbox.email;
+    const res = await api('/api/email/login', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    if (res.error) { showToast(res.error, true); return; }
+    emailRunId = res.run_id;
+    document.getElementById('emailLog').textContent = '任务已创建: ' + res.run_id;
+    if (emailPollTimer) clearInterval(emailPollTimer);
+    emailPollTimer = setInterval(pollEmailLogin, 1000);
+    pollEmailLogin();
+  } catch (e) { showToast('启动失败：' + (e.message || e), true); }
+  finally { btn.disabled = false; btn.textContent = '开始自动化登录'; }
+}
+
+async function pollEmailLogin() {
+  if (!emailRunId) return;
+  try {
+    const state = await api('/api/batch?id=' + encodeURIComponent(emailRunId));
+    document.getElementById('emailMsg').textContent = state.message || '';
+    document.getElementById('emailCount').textContent = (state.current || 0) + ' / ' + (state.total || 1);
+    document.getElementById('emailProgress').style.width = (state.current ? 100 : 0) + '%';
+    if (state.logs) {
+      document.getElementById('emailLog').textContent = state.logs.join('\n');
+      const hit = state.logs.find(l => l.indexOf('收到验证码') >= 0);
+      if (hit) document.getElementById('emailCode').textContent = (hit.match(/\d{4,8}/) || [''])[0];
+    }
+    if (['DONE', 'ERROR', 'STOPPED'].includes(state.status)) {
+      clearInterval(emailPollTimer); emailPollTimer = null; emailRunId = null;
+      document.getElementById('emailProgress').style.width = '100%';
+      await loadReports();
+      if (state.report) {
+        currentReport = Object.assign({}, state.report, {
+          report_file: state.report.report_file || state.run_id + '.json'
+        });
+        renderReport(currentReport);
+        switchPage('report-detail');
+      }
+    }
+  } catch (e) {
+    document.getElementById('emailLog').textContent = '状态查询失败：' + (e.message || e);
+  }
+}
+
+/* ================= 多语言走查 ================= */
+let i18nConfig = null;
+let i18nLangsSelected = new Set();
+let i18nPagesSelected = new Set();
+let i18nRunId = null;
+let i18nPollTimer = null;
+
+async function loadI18nConfig() {
+  if (i18nConfig) { renderI18nChips(); return; }
+  try {
+    i18nConfig = await api('/api/i18n/config');
+    // 默认：前 4 种语言 + 前 6 个常规页面
+    i18nLangsSelected = new Set(i18nConfig.languages.slice(0, 4).map(l => l.ui));
+    i18nPagesSelected = new Set(i18nConfig.pages.slice(0, 6).map(p => p.id));
+    renderI18nChips();
+  } catch (e) {
+    showToast('加载走查配置失败：' + (e.message || e), true);
+  }
+}
+
+function renderI18nChips() {
+  if (!i18nConfig) return;
+  const langBox = document.getElementById('i18nLangs');
+  langBox.innerHTML = i18nConfig.languages.map(l =>
+    `<div class="i18n-chip ${i18nLangsSelected.has(l.ui) ? 'on' : ''}" title="单击切换选中；双击立即把 App 切到此语言" onclick="toggleI18nLang('${escapeAttr(l.ui)}')" ondblclick="manualSwitchLang('${escapeAttr(l.ui)}')">${escapeHtml(l.name)}</div>`
+  ).join('');
+  const pageBox = document.getElementById('i18nPages');
+  pageBox.innerHTML = i18nConfig.pages.map(p =>
+    `<div class="i18n-chip ${i18nPagesSelected.has(p.id) ? 'on' : ''}" ${p.hint ? `title="${escapeAttr(p.hint)}"` : ''} onclick="toggleI18nPage('${escapeAttr(p.id)}')">${escapeHtml(p.name)}${p.hint ? ' <span style="opacity:.7;font-size:10px">·较慢</span>' : ''}</div>`
+  ).join('');
+}
+
+function toggleI18nLang(ui) {
+  if (i18nLangsSelected.has(ui)) i18nLangsSelected.delete(ui);
+  else i18nLangsSelected.add(ui);
+  renderI18nChips();
+}
+function toggleI18nPage(id) {
+  if (i18nPagesSelected.has(id)) i18nPagesSelected.delete(id);
+  else i18nPagesSelected.add(id);
+  renderI18nChips();
+}
+function i18nSelectLangs(mode) {
+  i18nLangsSelected = mode === 'all'
+    ? new Set(i18nConfig.languages.map(l => l.ui)) : new Set();
+  renderI18nChips();
+}
+function i18nSelectPages(mode) {
+  i18nPagesSelected = mode === 'all'
+    ? new Set(i18nConfig.pages.map(p => p.id)) : new Set();
+  renderI18nChips();
+}
+
+async function manualSwitchLang(ui) {
+  showToast('正在切换 App 语言到 ' + ui + '…');
+  try {
+    const res = await api('/api/i18n/switch', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({language: ui})
+    });
+    if (res.error) showToast(res.error, true);
+    else showToast(res.ok ? ('已切换到 ' + ui) : ('切换可能未生效：' + ui, !res.ok));
+  } catch (e) { showToast('切换失败：' + (e.message || e), true); }
+}
+
+async function startI18n() {
+  if (i18nRunId) { showToast('走查进行中，请等待完成', true); return; }
+  if (!i18nLangsSelected.size) { showToast('请至少选择一种语言', true); return; }
+  if (!i18nPagesSelected.size) { showToast('请至少选择一个页面', true); return; }
+  const btn = document.getElementById('btnI18nRun');
+  btn.disabled = true; btn.textContent = '走查中…';
+  document.getElementById('i18nResultCard').style.display = 'none';
+  document.getElementById('i18nReady').textContent = '走查进行中…';
+  document.getElementById('i18nLog').textContent = '';
+  try {
+    const res = await api('/api/i18n/run', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        languages: Array.from(i18nLangsSelected),
+        pages: Array.from(i18nPagesSelected),
+        checks: {
+          chinese: document.getElementById('chkChinese').checked,
+          key: document.getElementById('chkKey').checked,
+          placeholder: document.getElementById('chkPlaceholder').checked,
+        },
+        email_sid: '324757855',
+      })
+    });
+    if (res.error) { showToast(res.error, true); btn.disabled = false; btn.textContent = '开始走查'; return; }
+    i18nRunId = res.run_id;
+    document.getElementById('btnI18nPause').style.display = '';
+    document.getElementById('btnI18nStop').style.display = '';
+    i18nPollTimer = setInterval(pollI18n, 1500);
+    pollI18n();
+  } catch (e) {
+    showToast('启动失败：' + (e.message || e), true);
+    btn.disabled = false; btn.textContent = '开始走查';
+  }
+}
+
+async function controlI18n(action) {
+  if (!i18nRunId) return;
+  try {
+    const res = await api('/api/control', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({run_id: i18nRunId, action: action})
+    });
+    if (res.error) showToast(res.error, true);
+    else showToast({pause:'已暂停（App 将切回中文）',resume:'已继续',stop:'正在停止'}[action] || action);
+  } catch (e) { showToast('控制失败：' + (e.message || e), true); }
+  pollI18n();
+}
+
+async function pollI18n() {
+  if (!i18nRunId) return;
+  try {
+    const state = await api('/api/batch?id=' + encodeURIComponent(i18nRunId));
+    document.getElementById('i18nMsg').textContent = state.message || '';
+    document.getElementById('i18nCount').textContent = (state.current || 0) + ' / ' + (state.total || 0);
+    const pct = state.total ? Math.round((state.current || 0) / state.total * 100) : 0;
+    document.getElementById('i18nProgress').style.width = pct + '%';
+    if (state.logs) document.getElementById('i18nLog').textContent = state.logs.join('\n');
+    const paused = state.status === 'PAUSED';
+    document.getElementById('btnI18nPause').style.display = (!paused && state.status === 'RUNNING') ? '' : 'none';
+    document.getElementById('btnI18nResume').style.display = paused ? '' : 'none';
+    document.getElementById('btnI18nStop').style.display = (state.status === 'RUNNING' || paused) ? '' : 'none';
+    if (['DONE', 'ERROR', 'STOPPED'].includes(state.status)) {
+      clearInterval(i18nPollTimer); i18nPollTimer = null; i18nRunId = null;
+      const btn = document.getElementById('btnI18nRun');
+      btn.disabled = false; btn.textContent = '开始走查';
+      document.getElementById('btnI18nPause').style.display = 'none';
+      document.getElementById('btnI18nResume').style.display = 'none';
+      document.getElementById('btnI18nStop').style.display = 'none';
+      document.getElementById('i18nReady').textContent = '走查结束，App 已切回中文';
+      document.getElementById('i18nProgress').style.width = '100%';
+      if (state.report) renderI18nMatrix(state.report);
+      await loadReports();
+    }
+  } catch (e) {
+    document.getElementById('i18nLog').textContent = '状态查询失败：' + (e.message || e);
+  }
+}
+
+function renderI18nMatrix(report) {
+  const card = document.getElementById('i18nResultCard');
+  card.style.display = '';
+  document.getElementById('i18nSummary').textContent =
+    (report.summary || '') + ' · 报告文件：' + (report.report_file || report.run_id + '.json');
+  const langs = report.languages || [];
+  const pages = report.pages || [];
+  const matrix = report.matrix || {};
+  const statusIcon = {OK:'🟢', WARN:'🟡', ERROR:'🔴'};
+  let html = '<thead><tr><th>页面</th>' +
+    langs.map(l => '<th>' + escapeHtml(l) + '</th>').join('') + '</tr></thead><tbody>';
+  for (const p of pages) {
+    const pname = (p.name || p.id || p);
+    html += '<tr><th>' + escapeHtml(pname) + '</th>';
+    for (const l of langs) {
+      const lname = (l.ui || l.name || l);
+      const cell = ((matrix[lname] || {})[pname]) || null;
+      if (!cell) { html += '<td class="cell-ERROR">—</td>'; continue; }
+      let inner = '<div>' + (statusIcon[cell.status] || '') + ' ' + escapeHtml(cell.status || '') + '</div>';
+      if (cell.screenshot) {
+        inner += `<img src="/artifacts/${encodeURIComponent(cell.screenshot)}" onclick="showBig(this.src)" alt="${escapeAttr(lname+' '+pname)}">`;
+      }
+      if (cell.issues && cell.issues.length) {
+        inner += '<div class="i18n-issue">' + cell.issues.map(i =>
+          escapeHtml(i.type) + '：' + escapeHtml(i.text)).join('<br>') + '</div>';
+      } else if (cell.note) {
+        inner += '<div class="small">' + escapeHtml(cell.note) + '</div>';
+      }
+      html += '<td class="cell-' + (cell.status || 'ERROR') + '">' + inner + '</td>';
+    }
+    html += '</tr>';
+  }
+  html += '</tbody>';
+  document.getElementById('i18nMatrix').innerHTML = html;
+}
+
+function readFileAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+async function importDataFile() {
+  const input = document.getElementById('importFile');
+  const file = input.files[0];
+  if (!file) { showToast('请先选择 CSV 或 Excel 文件'); return; }
+  const payload = {
+    kind: document.getElementById('importKind').value,
+    filename: file.name,
+    column: Number(document.getElementById('importColumn').value),
+    has_header: document.getElementById('importHeader').checked,
+    mode: document.getElementById('importMode').value
+  };
+  if (/\.(csv|txt)$/i.test(file.name)) payload.text = await file.text();
+  else if (/\.(xlsx|xlsm)$/i.test(file.name)) payload.base64 = await readFileAsBase64(file);
+  else { showToast('仅支持 .csv / .txt / .xlsx', true); return; }
+  const res = await api('/api/import/file', {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+  });
+  const box = document.getElementById('importPreview');
+  box.style.display = 'block';
+  if (res.error) { box.style.color = 'var(--red)'; box.textContent = '导入失败: ' + res.error; return; }
+  box.style.color = 'var(--muted)';
+  box.textContent = '成功导入 ' + res.imported + ' 条：' + (res.items || []).slice(0, 10).join('、') + (res.imported > 10 ? ' …' : '');
+  await loadImports();
+}
+
+/* ================= 报告 ================= */
+async function loadReports() {
+  const data = await api('/api/runs');
+  const box = document.getElementById('reportList');
+  const all = data.reports || [];
+  if (!all.length) { box.innerHTML = '<div class="empty">暂无报告</div>'; updateSelCount(); return; }
+  const kindLabel = {smoke:'冒烟/回归', name:'改名', avatar:'换头像', sensitive:'敏感字', quick:'连续测试'};
+  box.innerHTML = all.map(r => {
+    const label = kindLabel[r.kind] || r.kind || '测试';
+    const rate = (r.pass_rate != null) ? (r.pass_rate + '%') : (r.total ? Math.round(r.passed*100/r.total) + '%' : '');
+    return `
+    <div class="run-item" data-file="${r.report_file}" onclick="openReport('${r.report_file}')">
+      <div class="top">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0">
+          <input type="checkbox" class="report-check" data-file="${r.report_file}" onclick="event.stopPropagation()" onchange="updateSelCount()">
+          <div><strong>${r.run_id}</strong> <span class="pri">${label}</span><div class="small">${r.created_at}</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex:none">
+          <span class="tag PASS">${r.passed} 通过</span> <span class="tag FAIL">${r.failed} 不通过</span>
+          <span class="small">${rate}</span>
+          <button class="btn-del" title="删除这条报告" onclick="event.stopPropagation();deleteReport('${r.report_file}','${r.run_id}')">删除</button>
+        </div>
+      </div>
+      ${r.summary ? '<div class="small summary-line">' + r.summary + '</div>' : ''}
+    </div>`;
+  }).join('');
+  updateSelCount();
+}
+async function loadLatest() {
+  const data = await api('/api/runs');
+  const box = document.getElementById('latestReport');
+  const all = data.reports || [];
+  if (!all.length) { box.innerHTML = '<div class="empty">暂无报告</div>'; return; }
+  const r = all[0];
+  box.innerHTML = `<div class="run-item" onclick="openReport('${r.report_file}')">
+    <div class="top"><div><strong>${r.run_id}</strong><div class="small">${r.created_at}</div></div>
+    <span class="tag PASS">${r.passed} 通过</span></div>
+    ${r.summary ? '<div class="small summary-line">' + r.summary + '</div>' : ''}</div>`;
+}
+function selectedFiles() { return Array.from(document.querySelectorAll('.report-check:checked')).map(c => c.dataset.file); }
+function updateSelCount() {
+  const n = selectedFiles().length;
+  const el = document.getElementById('selCount');
+  if (el) el.textContent = n ? (' (' + n + ')') : '';
+  const btn = document.getElementById('btnDelSelected');
+  if (btn) btn.disabled = n === 0;
+}
+let currentReport = null;   // 当前详情页展示的报告（含 report_file）
+async function openReport(file) {
+  const report = await api('/api/report?file=' + encodeURIComponent(file));
+  if (report.error || !report.run_id) { showToast('报告读取失败', true); return; }
+  currentReport = Object.assign({}, report, {report_file: file});
+  renderReport(currentReport);
+  switchPage('report-detail');
+}
+function clearDetailIf(file) {
+  // 删除的是当前展示的报告，则清空详情并退回列表
+  if (currentReport && currentReport.report_file === file) {
+    currentReport = null;
+    document.getElementById('reportDetail').innerHTML = '';
+    if (currentPage === 'report-detail') switchPage('reports');
+  }
+}
+async function deleteCurrentReport() {
+  if (!currentReport) return;
+  deleteReport(currentReport.report_file, currentReport.run_id);
+}
+async function deleteReport(file, runId) {
+  showConfirm('删除报告', '确定删除报告 ' + runId + ' 吗？此操作不可恢复。', async () => {
+    const res = await api('/api/report?file=' + encodeURIComponent(file), {method: 'DELETE'});
+    if (res.error) { showToast(res.error, true); return; }
+    clearDetailIf(file); await loadReports(); await loadLatest();
+    showToast('已删除报告 ' + runId);
+  });
+}
+async function deleteSelected() {
+  const files = selectedFiles();
+  if (!files.length) { showToast('请先勾选要删除的报告', true); return; }
+  showConfirm('删除选中报告', '确定删除选中的 ' + files.length + ' 份报告吗？', async () => {
+    const res = await api('/api/reports/delete', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({files: files})
+    });
+    if (res.error) { showToast(res.error, true); return; }
+    files.forEach(clearDetailIf); await loadReports(); await loadLatest();
+    showToast('已删除 ' + res.deleted + ' 份报告');
+  });
+}
+async function clearReports() {
+  const data = await api('/api/reports/count');
+  if (!data.count) { showToast('当前没有报告可删除', true); return; }
+  showConfirm('删除全部报告', '确定删除全部 ' + data.count + ' 份测试报告吗？', async () => {
+    const res = await api('/api/reports', {method: 'DELETE'});
+    if (res.error) { showToast(res.error, true); return; }
+    document.getElementById('reportDetail').innerHTML = '';
+    currentReport = null;
+    if (currentPage === 'report-detail') switchPage('reports');
+    await loadReports(); await loadLatest();
+    showToast('已删除全部 ' + res.deleted + ' 份报告');
+  });
+}
+function renderReport(report) {
+  const box = document.getElementById('reportDetail');
+  const isBatch = !!report.kind && report.kind !== 'smoke';
+  const okStatuses = ['PASS', 'BLOCKED'];
+  const rows = (report.results || []).map(r => {
+    const roundTag = r.round ? `<span class="round-tag">第 ${r.round} 轮</span>` : '';
+    const title = isBatch ? r.value : (r.id + ' ' + r.name);
+    const verdict = r.result || (okStatuses.includes(r.status) ? '通过' : '不通过');
+    const reason = r.reason || r.detail || (r.log || []).join(' · ');
+    const verdictClass = okStatuses.includes(r.status) ? 'ok' : 'no';
+    const shots = isBatch ? (r.screenshot ? [r.screenshot] : []) : (r.screenshots || []);
+    const meta = isBatch ? ('第 ' + r.index + ' 条') : ('耗时 ' + r.duration + 's');
+    return `
+    <div class="result-item">
+      <div class="top"><div><strong>${roundTag}${title}</strong><div class="small">${meta}</div></div>
+      <span class="tag ${r.status}">${r.status}</span></div>
+      <div class="verdict ${verdictClass}">结论：${verdict}</div>
+      <div class="reason">原因：${reason}</div>
+      <div class="shots">${shots.map(s => `<img src="/artifacts/${encodeURIComponent(s)}" onclick="showBig(this.src)" alt="${s}">`).join('')}</div>
+    </div>`;
+  }).join('');
+  const summary = report.summary || '';
+  let roundSummary = '';
+  if (report.per_round && report.per_round.length > 1) {
+    roundSummary = '<div class="round-summary">每轮结果：' + report.per_round.map(p =>
+      `<span class="${p.failed ? 'bad' : ''}">第 ${p.round} 轮 ${p.passed}/${p.total} 通过</span>`
+    ).join('') + '</div>';
+  }
+  const head = `<h2>报告详情 · ${report.run_id}</h2>${summary ? '<div class="report-summary">' + summary + '</div>' : ''}${roundSummary}`;
+  box.innerHTML = `<div class="detail">${head}${rows || '<div class="empty">本次报告没有结果</div>'}</div>`;
+}
+
+/* ================= 事件绑定 ================= */
+document.getElementById('btnAll').addEventListener('click', () => document.querySelectorAll('.case-check').forEach(el => el.checked = true));
+document.getElementById('btnNone').addEventListener('click', () => document.querySelectorAll('.case-check').forEach(el => el.checked = false));
+document.getElementById('btnRun').addEventListener('click', startRun);
+document.getElementById('btnPause').addEventListener('click', () => controlRun('pause'));
+document.getElementById('btnResume').addEventListener('click', () => controlRun('resume'));
+function confirmStop() {
+  showConfirm('停止测试', '确定停止当前测试？已完成的结果会保存为报告，名字会自动恢复。', () => controlRun('stop'), '确认停止');
+}
+document.getElementById('btnStop').addEventListener('click', confirmStop);
+document.getElementById('fcPause').addEventListener('click', () => controlRun('pause'));
+document.getElementById('fcResume').addEventListener('click', () => controlRun('resume'));
+document.getElementById('fcStop').addEventListener('click', confirmStop);
+document.getElementById('btnQuick').addEventListener('click', async () => {
+  const names = document.getElementById('namesInput').value.split('\n').map(s => s.trim()).filter(Boolean);
+  const avatars = Array.from(avatarSelected).map(a => 'data/avatars/' + a);
+  if (!names.length && !avatars.length) { showToast('请先导入名字或选择头像'); return; }
+  const resp = await api('/api/quick', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({names: names, avatars: avatars})
+  });
+  if (resp.error) { showToast(resp.error, true); return; }
+  currentRunId = resp.run_id;
+  document.getElementById('runLog').textContent = '连续测试已创建: ' + resp.run_id;
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(pollRun, 1000);
+  pollRun(); switchPage('overview');
+});
+document.getElementById('btnImport').addEventListener('click', importDataFile);
+document.getElementById('importKind').addEventListener('change', e => {
+  document.getElementById('templateLink').href = '/api/template?kind=' + e.target.value;
+});
+
+/* ================= 初始化 ================= */
+updateEditBanner();
+loadDevice();
+loadCases();
+loadReports();
+loadLatest();
+loadImports();
+updateLiveAutoBtn();
+
+// 标签页隐藏时暂停实时刷新，切回来自动恢复
+document.addEventListener('visibilitychange', () => {
+  if (currentPage !== 'device') return;
+  if (document.hidden) stopLiveAuto();
+  else if (liveAuto) startLiveAuto();
+});
+</script>
+</body>
+</html>

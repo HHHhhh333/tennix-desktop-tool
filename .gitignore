@@ -1,0 +1,24 @@
+# Python 缓存
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 运行产物（体积大 / 每次运行都会变，不需要入库）
+artifacts/
+reports/
+data/avatars/
+data/image_templates/
+data/custom_cases.json
+
+# 临时调试文件
+w.xml
+w2.xml
+z.xml
+_*.png
+_*.xml
+_*.js
+*.log
+
+# 系统文件
+.DS_Store
+Thumbs.db
